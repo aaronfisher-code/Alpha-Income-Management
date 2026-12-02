@@ -5,7 +5,7 @@
     "main": "index.js",
     "preferGlobal": true,
     "repository": "",
-    "version": "2.0.30",
+    "version": "2.0.31",
     "jdeploy": {
         "jdk": false,
         "args": [
