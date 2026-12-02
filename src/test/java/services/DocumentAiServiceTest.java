@@ -31,6 +31,29 @@ class DocumentAiServiceTest {
 	@TempDir Path temporary;
 
 	@Test
+	void dismissalAndDeletionUseDifferentStoreScopedRoutes() {
+		var requests = new ArrayList<String>();
+		var rest = new RestTemplate();
+		rest.getInterceptors().add((request, body, execution) -> {
+			assertEquals("storeId=7", request.getURI().getQuery());
+			requests.add(request.getMethod() + " " + request.getURI().getPath());
+			return jsonResponse(HttpStatus.NO_CONTENT, "");
+		});
+		var properties = new Properties();
+		properties.setProperty("api.base.url", "https://example.invalid");
+		var service = new DocumentAiService(rest, properties);
+
+		service.dismiss(17, 7);
+		service.dismissDocument(25, 7);
+		service.deleteBatch(17, 7);
+		service.deleteDocument(25, 7);
+
+		assertEquals(List.of("POST /document-ai/review-batches/17/dismiss",
+				"POST /document-ai/review-documents/25/dismiss", "DELETE /document-ai/review-batches/17",
+				"DELETE /document-ai/review-documents/25"), requests);
+	}
+
+	@Test
 	void statementComparisonUsesTheStoreScopedEnteredScanEndpoint() {
 		var rest = new RestTemplate();
 		rest.getInterceptors().add((request, body, execution) -> {

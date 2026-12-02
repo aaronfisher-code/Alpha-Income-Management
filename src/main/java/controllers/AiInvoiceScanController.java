@@ -373,32 +373,39 @@ public final class AiInvoiceScanController extends Controller {
 			}
 		});
 		TableColumn<BatchSummary, String> created = batchColumn("DISCOVERED", "createdLabel", 165);
-		TableColumn<BatchSummary, Void> action = new TableColumn<>("ACTION");
-		action.setMinWidth(190);
-		action.setPrefWidth(210);
+		TableColumn<BatchSummary, BatchSummary> action = new TableColumn<>("ACTION");
+		action.setMinWidth(245);
+		action.setPrefWidth(245);
 		action.setSortable(false);
+		action.setCellValueFactory(cell -> new ReadOnlyObjectWrapper<>(cell.getValue()));
 		action.setCellFactory(_ -> new TableCell<>() {
 			private final Button primary = new Button();
 			private final Button rescan = rescanButton();
 			private final Button dismiss = new Button("Dismiss");
-			private final HBox buttons = new HBox(6, primary, rescan, dismiss);
+			private final Button delete = new Button("Delete");
+			private final HBox buttons = new HBox(6, primary, rescan, dismiss, delete);
 			{
 				primary.getStyleClass().add("review-add-button");
 				rescan.setAccessibleText("Rescan batch");
 				rescan.setTooltip(new Tooltip("Rescan every source PDF in this batch using Gemini."));
-				rescan.setOnAction(_ -> rescanBatch(getTableView().getItems().get(getIndex())));
-				dismiss.getStyleClass().add("delete-scan-button");
-				primary.setOnAction(_ -> handleBatchPrimary(getTableView().getItems().get(getIndex())));
-				dismiss.setOnAction(_ -> dismissBatch(getTableView().getItems().get(getIndex())));
+				rescan.setOnAction(_ -> rescanBatch(getItem()));
+				dismiss.getStyleClass().addAll("secondary-scan-button", "table-dismiss-button");
+				dismiss.setTooltip(new Tooltip("Remove this batch from review and keep its PDFs in Google Drive."));
+				delete.getStyleClass().add("delete-scan-button");
+				delete.setTooltip(new Tooltip("Move the source PDFs in this batch to Google Drive Trash."));
+				primary.setOnAction(_ -> handleBatchPrimary(getItem()));
+				dismiss.setOnAction(_ -> removeBatch(getItem(), false));
+				delete.setOnAction(_ -> removeBatch(getItem(), true));
 			}
-			@Override protected void updateItem(Void item, boolean empty) {
+			@Override protected void updateItem(BatchSummary item, boolean empty) {
 				super.updateItem(item, empty);
-				BatchSummary row = empty || getIndex() < 0 || getIndex() >= getTableView().getItems().size()
-						? null : getTableView().getItems().get(getIndex());
-				if (row == null) { setGraphic(null); return; }
-				primary.setText(row.status() == BatchStatus.FAILED ? "Retry" : "Review");
-				primary.setDisable(row.status() != BatchStatus.FAILED && row.status() != BatchStatus.REVIEW_REQUIRED);
-				rescan.setDisable(row.status() != BatchStatus.FAILED && row.status() != BatchStatus.REVIEW_REQUIRED);
+				if (empty || item == null) { setGraphic(null); return; }
+				BatchStatus status = item.status();
+				primary.setText(status == BatchStatus.FAILED ? "Retry" : "Review");
+				primary.setDisable(status != BatchStatus.FAILED && status != BatchStatus.REVIEW_REQUIRED);
+				rescan.setDisable(status != BatchStatus.FAILED && status != BatchStatus.REVIEW_REQUIRED);
+				dismiss.setDisable(status == BatchStatus.SCANNING);
+				delete.setDisable(status == BatchStatus.SCANNING);
 				setGraphic(buttons);
 			}
 		});
@@ -473,16 +480,34 @@ public final class AiInvoiceScanController extends Controller {
 		executor.submit(task);
 	}
 
-	private void dismissBatch(BatchSummary batch) {
-		parent.getDialogPane().showWarning("Dismiss review batch?",
-				"Dismiss “" + batch.sourceLabel() + "”? Its source PDFs will be moved to Google Drive trash.")
+	private void removeBatch(BatchSummary batch, boolean moveToTrash) {
+		if (queueBusy || commitBusy) return;
+		int requestedStore = storeId();
+		String action = moveToTrash ? "Delete" : "Dismiss";
+		String effect = moveToTrash ? "Its source PDFs will move to Google Drive Trash."
+				: "Its source PDFs will stay in their current Google Drive folders.";
+		setQueueBusy(true, null);
+		parent.getDialogPane().showWarning(action + " review batch?",
+				action + " “" + batch.sourceLabel() + "” from the review queue? " + effect)
 				.onClose(button -> {
-					if (!ButtonType.OK.equals(button)) return;
+					if (!ButtonType.OK.equals(button)) {
+						setQueueBusy(false, queueSummary());
+						return;
+					}
 					Task<Void> task = new Task<>() {
-						@Override protected Void call() { documentAiService.dismiss(batch.id(), storeId()); return null; }
+						@Override protected Void call() {
+							if (moveToTrash) documentAiService.deleteBatch(batch.id(), requestedStore);
+							else documentAiService.dismiss(batch.id(), requestedStore);
+							return null;
+						}
 					};
-					task.setOnSucceeded(_ -> refreshQueue());
-					task.setOnFailed(_ -> queueFailure("Unable to dismiss the batch", task.getException()));
+					task.setOnSucceeded(_ -> {
+						retainedApprovals.values().forEach(approvals -> approvals.removeIf(approval -> approval.batchId() == batch.id()));
+						if (pdfCache != null) pdfCache.invalidateAll();
+						setQueueBusy(false, null);
+						refreshQueue();
+					});
+					task.setOnFailed(_ -> queueFailure(moveToTrash ? "Unable to delete the batch" : "Unable to dismiss the batch", task.getException()));
 					executor.submit(task);
 				});
 	}
@@ -863,16 +888,17 @@ public final class AiInvoiceScanController extends Controller {
 		expectedAmountColumn = imported;
 		TableColumn<InvoiceReconciliation, String> variance = column("VARIANCE", "varianceString", 100);
 		TableColumn<InvoiceReconciliation, InvoiceReconciliation> action = new TableColumn<>("ACTION");
-		action.setMinWidth(205);
-		action.setPrefWidth(205);
+		action.setMinWidth(245);
+		action.setPrefWidth(245);
 		action.setSortable(false);
 		// Give virtualized cells a row value so filtering and reuse invalidate their contents.
 		action.setCellValueFactory(cell -> new ReadOnlyObjectWrapper<>(cell.getValue()));
 		action.setCellFactory(_ -> new TableCell<>() {
 			private final Button reviewButton = new Button("Review");
 			private final Button rescanButton = rescanButton();
-			private final Button trashButton = new Button("Trash");
-			private final HBox buttons = new HBox(5, reviewButton, rescanButton, trashButton);
+			private final Button dismissButton = new Button("Dismiss");
+			private final Button deleteButton = new Button("Delete");
+			private final HBox buttons = new HBox(5, reviewButton, rescanButton, dismissButton, deleteButton);
 			{
 				reviewButton.getStyleClass().add("review-add-button");
 				reviewButton.setOnAction(_ -> {
@@ -881,10 +907,12 @@ public final class AiInvoiceScanController extends Controller {
 				rescanButton.setAccessibleText("Rescan source PDF");
 				rescanButton.setTooltip(new Tooltip("Rescan this source PDF using Gemini. All invoice and credit rows extracted from it will be replaced."));
 				rescanButton.setOnAction(_ -> { if (!isEmpty()) rescanScannedRow(getItem()); });
-				trashButton.getStyleClass().add("delete-scan-button");
-				trashButton.setOnAction(_ -> {
-					if (!isEmpty() && !commitBusy) trashScannedRow(getItem());
-				});
+				dismissButton.getStyleClass().addAll("secondary-scan-button", "table-dismiss-button");
+				dismissButton.setTooltip(new Tooltip("Remove this PDF from review and keep it in Google Drive."));
+				dismissButton.setOnAction(_ -> { if (!isEmpty()) removeScannedDocument(getItem(), false); });
+				deleteButton.getStyleClass().add("delete-scan-button");
+				deleteButton.setTooltip(new Tooltip("Move this source PDF to Google Drive Trash."));
+				deleteButton.setOnAction(_ -> { if (!isEmpty()) removeScannedDocument(getItem(), true); });
 			}
 			@Override
 			protected void updateItem(InvoiceReconciliation item, boolean empty) {
@@ -893,7 +921,8 @@ public final class AiInvoiceScanController extends Controller {
 				boolean saved = row != null && row.getStatus() == InvoiceReconciliation.Status.SAVED;
 				reviewButton.setText(saved ? "Saved" : "Review");
 				reviewButton.setDisable(saved || commitBusy);
-				trashButton.setDisable(saved || commitBusy);
+				dismissButton.setDisable(saved || commitBusy);
+				deleteButton.setDisable(saved || commitBusy);
 				rescanButton.setDisable(saved || commitBusy || row == null || !canRescanSource(row));
 				setGraphic(row == null || row.getScanned() == null ? null : buttons);
 			}
@@ -1492,25 +1521,31 @@ public final class AiInvoiceScanController extends Controller {
 			Long expectedCents, String warning, InvoiceReconciliation.Status status, AcceptedDocument draft,
 			String customSupplierName) {}
 
-	private void trashScannedRow(InvoiceReconciliation row) {
+	private void removeScannedDocument(InvoiceReconciliation row, boolean moveToTrash) {
 		if (row == null || row.getScanned() == null
 				|| row.getStatus() == InvoiceReconciliation.Status.SAVED || commitBusy) return;
 		String reference = row.getInvoiceNo().isBlank() ? "this scanned document" : row.getInvoiceNo();
 		Long documentId = documentIdsByRow.get(row.getScanned());
+		String action = moveToTrash ? "Delete" : "Dismiss";
+		String errorTitle = moveToTrash ? "Unable to delete the source PDF" : "Unable to dismiss the source PDF";
 		if (documentId == null || documentId <= 0) {
-			parent.getDialogPane().showError("Unable to trash source PDF",
+			parent.getDialogPane().showError(errorTitle,
 					"The source document ID is unavailable; refresh the review batch and try again.");
 			return;
 		}
-		parent.getDialogPane().showWarning("Move source PDF to trash?",
-				"Move " + reference + " and its source PDF to Google Drive trash?\n"
+		int requestedStore = storeId();
+		String effect = moveToTrash ? "The source PDF will move to Google Drive Trash."
+				: "The source PDF will stay in its current Google Drive folder.";
+		parent.getDialogPane().showWarning(action + " source PDF?",
+				action + " the source PDF for " + reference + " from review? " + effect + "\n"
 						+ "All extracted rows from that PDF will be removed from this review batch.")
 				.onClose(buttonType -> {
 					if (!ButtonType.OK.equals(buttonType)) return;
 					setCommitBusy(true);
 					Task<Void> task = new Task<>() {
 						@Override protected Void call() {
-							documentAiService.dismissDocument(documentId, storeId());
+							if (moveToTrash) documentAiService.deleteDocument(documentId, requestedStore);
+							else documentAiService.dismissDocument(documentId, requestedStore);
 							return null;
 						}
 					};
@@ -1528,6 +1563,8 @@ public final class AiInvoiceScanController extends Controller {
 								documentIdsByRow.remove(scanned);
 							}
 							batchIdsByDocument.remove(documentId);
+							retainedApprovals.remove(documentId);
+							if (pdfCache != null) pdfCache.invalidate(documentId, requestedStore);
 							setCommitBusy(false);
 							if (allResults.isEmpty()) backToQueue();
 							else {
@@ -1538,7 +1575,7 @@ public final class AiInvoiceScanController extends Controller {
 						});
 						task.setOnFailed(_ -> {
 							setCommitBusy(false);
-							parent.getDialogPane().showError("Unable to trash source PDF",
+							parent.getDialogPane().showError(errorTitle,
 									errorMessage(task.getException()), task.getException());
 						});
 						executor.submit(task);

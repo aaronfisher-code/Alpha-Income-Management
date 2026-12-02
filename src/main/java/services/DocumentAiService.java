@@ -137,9 +137,15 @@ public final class DocumentAiService {
         exchange("/review-documents/" + documentId + "/rescan?storeId=" + storeId, HttpMethod.POST, null, Void.class);
     }
     public void dismiss(long batchId, int storeId) {
-        exchange("/review-batches/" + batchId + "?storeId=" + storeId, HttpMethod.DELETE, null, Void.class);
+        exchange("/review-batches/" + batchId + "/dismiss?storeId=" + storeId, HttpMethod.POST, null, Void.class);
     }
     public void dismissDocument(long documentId, int storeId) {
+        exchange("/review-documents/" + documentId + "/dismiss?storeId=" + storeId, HttpMethod.POST, null, Void.class);
+    }
+    public void deleteBatch(long batchId, int storeId) {
+        exchange("/review-batches/" + batchId + "?storeId=" + storeId, HttpMethod.DELETE, null, Void.class);
+    }
+    public void deleteDocument(long documentId, int storeId) {
         exchange("/review-documents/" + documentId + "?storeId=" + storeId, HttpMethod.DELETE, null, Void.class);
     }
 

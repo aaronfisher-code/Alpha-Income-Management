@@ -58,6 +58,7 @@
 
 /* Keep action cells from imposing a taller minimum on ordinary rows. */
 .ai-scan-view .table-view .review-add-button,
+.ai-scan-view .table-view .table-dismiss-button,
 .ai-scan-view .table-view .delete-scan-button {
     -fx-padding: 2 7 2 7;
     -fx-min-height: 22px;

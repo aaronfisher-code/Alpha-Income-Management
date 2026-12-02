@@ -2440,16 +2440,19 @@ class AiInvoiceScanControllerTest {
 			HBox buttons = assertInstanceOf(HBox.class, cell.getGraphic(),
 					"Missing actions for invoice " + row.getInvoiceNo());
 			Button review = assertInstanceOf(Button.class, buttons.getChildren().getFirst());
-			Button trash = assertInstanceOf(Button.class, buttons.getChildren().getLast());
-			assertEquals(3, buttons.getChildren().size());
+			assertEquals(4, buttons.getChildren().size());
 			Button rescan = assertInstanceOf(Button.class, buttons.getChildren().get(1));
+			Button dismiss = assertInstanceOf(Button.class, buttons.getChildren().get(2));
+			Button delete = assertInstanceOf(Button.class, buttons.getChildren().getLast());
 			boolean saved = row.getStatus() == InvoiceReconciliation.Status.SAVED;
 			assertEquals(saved ? "Saved" : "Review", review.getText());
 			assertEquals(saved, review.isDisabled());
-			assertEquals(saved, trash.isDisabled());
+			assertEquals(saved, dismiss.isDisabled());
+			assertEquals(saved, delete.isDisabled());
 			assertEquals(saved, rescan.isDisabled());
 			assertEquals("Rescan source PDF", rescan.getAccessibleText());
-			assertEquals("Trash", trash.getText());
+			assertEquals("Dismiss", dismiss.getText());
+			assertEquals("Delete", delete.getText());
 		}
 	}
 
