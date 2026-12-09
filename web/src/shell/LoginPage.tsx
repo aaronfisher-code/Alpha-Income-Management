@@ -96,7 +96,9 @@ export function LoginPage() {
 
     setLoading(true);
     try {
-      const envelope = await authApi.passkeyLoginOptions(username.trim() || undefined);
+      const envelope = await authApi.passkeyLoginOptions(
+        allowPassword ? username.trim() || undefined : undefined
+      );
       const assertion = await getBrowserPasskeyAssertion(envelope.publicKey);
       const verifiedUser = await authApi.passkeyLoginVerify(envelope.challengeId, assertion);
       if (!verifiedUser) {
@@ -384,32 +386,6 @@ export function LoginPage() {
             >
               This device is not an authorized shop computer. Sign in with your registered Passkey to continue.
             </p>
-
-            <label
-              htmlFor="passkey-username"
-              style={{ fontSize: 14, color: '#5e5873', marginBottom: 4 }}
-            >
-              Username <span style={{ color: '#9ca3af', fontWeight: 400 }}>(optional)</span>
-            </label>
-            <input
-              id="passkey-username"
-              type="text"
-              autoComplete="username webauthn"
-              disabled={loading}
-              placeholder="Leave blank to pick any Passkey on this device"
-              value={username}
-              onChange={(e) => setUsername(e.target.value)}
-              style={{
-                background: '#ffffff',
-                border: '1px solid #B2BAC9',
-                borderRadius: 5,
-                padding: '10px 12px',
-                fontSize: 16,
-                color: '#6e6b7b',
-                marginBottom: 14,
-                outline: 'none',
-              }}
-            />
 
             <div
               role="alert"

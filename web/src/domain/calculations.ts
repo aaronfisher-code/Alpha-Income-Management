@@ -2,29 +2,14 @@ import type {
   AccountPayment,
   BASCheckerDataPoint,
   BudgetAndExpensesDataPoint,
-  DBTargetDatapoint,
   EODDataPoint,
   Invoice,
   MonthlySummaryDataPoint,
-  TargetDataPoint,
-  TargetNameKey,
   TillReportDataPoint,
 } from '../types/domain';
 import { formatDateAU, getMonthDates } from './rosterUtils';
 import { formatCurrency } from './tillBalance';
 import { javaDoubleString } from './xeroExporter';
-
-function sumTillAmount(tillPoints: TillReportDataPoint[], dateIso: string, key: string): number {
-  return tillPoints
-    .filter((t) => t.assignedDate === dateIso && t.key === key)
-    .reduce((acc, r) => acc + Number(r.amount || 0), 0);
-}
-
-function sumTillQuantity(tillPoints: TillReportDataPoint[], dateIso: string, key: string): number {
-  return tillPoints
-    .filter((t) => t.assignedDate === dateIso && t.key === key)
-    .reduce((acc, r) => acc + Number(r.quantity || 0), 0);
-}
 
 function fmtUsd(value: number): string {
   if (!Number.isFinite(value)) return 'NaN';
@@ -510,55 +495,6 @@ export function buildMonthlySummaryClipboardTsv(
     return formatMonthlySummaryCells(totals).join('\t');
   }
   return buildMonthlySummaryFullTableTsv(rows, totals, averages ?? totals);
-}
-
-export function buildTargetSeries(params: {
-  dates: string[];
-  metric: TargetNameKey;
-  eodPoints: EODDataPoint[];
-  tillPoints: TillReportDataPoint[];
-  dbTargets: DBTargetDatapoint[];
-  priorYearDailyAvg: number;
-}): TargetDataPoint[] {
-  const { dates, metric, eodPoints, tillPoints, dbTargets, priorYearDailyAvg } = params;
-  const eodMap = new Map(eodPoints.map((e) => [e.date, e]));
-
-  return dates.map((d) => {
-    const monthPrefix = d.slice(0, 7);
-    const targetRec = dbTargets.find(
-      (t) => t.targetName === metric && t.date.startsWith(monthPrefix)
-    );
-
-    let actual = 0;
-    if (metric === 'NoOfScripts') {
-      actual = sumTillQuantity(tillPoints, d, 'Script Count');
-    } else if (metric === 'OTCCustomer') {
-      const cust = sumTillQuantity(tillPoints, d, 'Total Customers Served');
-      const otc = sumTillAmount(tillPoints, d, 'Total Sales-OTC Sales');
-      actual = cust > 0 ? Number((otc / cust).toFixed(2)) : 0;
-    } else if (metric === 'GPDollar') {
-      actual = Number(sumTillAmount(tillPoints, d, 'Gross Profit ($)').toFixed(2));
-    } else if (metric === 'ScriptsOnFile') {
-      actual = eodMap.get(d)?.scriptsOnFile ?? 0;
-    } else if (metric === 'MedsChecks') {
-      actual = eodMap.get(d)?.medschecks ?? 0;
-    } else if (metric === 'SMSPatients') {
-      actual = eodMap.get(d)?.smsPatients ?? 0;
-    }
-
-    const t1 = targetRec
-      ? targetRec.useTarget1Growth && priorYearDailyAvg > 0
-        ? Number((priorYearDailyAvg * (1 + targetRec.target1Growth / 100)).toFixed(2))
-        : targetRec.target1Actual
-      : priorYearDailyAvg;
-    const t2 = targetRec
-      ? targetRec.useTarget2Growth && priorYearDailyAvg > 0
-        ? Number((priorYearDailyAvg * (1 + targetRec.target2Growth / 100)).toFixed(2))
-        : targetRec.target2Actual
-      : Number((priorYearDailyAvg * 1.1).toFixed(2));
-
-    return { date: d, actual, target1: t1, target2: t2 };
-  });
 }
 
 export function sumFirstPerDay(

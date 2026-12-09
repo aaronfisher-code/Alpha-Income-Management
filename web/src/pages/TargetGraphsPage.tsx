@@ -1,71 +1,83 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { useAuth } from '../shell/AuthContext';
-import { eodApi, targetApi, tillReportApi } from '../api/services';
-import { addDaysIso, formatDateAU, getMondayOfWeek, getMonthDates } from '../domain/rosterUtils';
-import { buildTargetSeries } from '../domain/calculations';
+import {
+  eodApi,
+  leaveApi,
+  rosterApi,
+  targetApi,
+  tillReportApi,
+} from '../api/services';
+import {
+  buildTargetDashboard,
+  getTargetPeriodWindow,
+  shiftTargetAnchor,
+  type TargetPeriod,
+} from '../domain/targets';
 import { BootstrapColumn, BootstrapPane } from '../components/fx/BootstrapGrid';
 import { GraphTile } from '../components/fx/CurvedFittedAreaChart';
 import { GaugeTile } from '../components/fx/SlimGauge';
 import { useDialogPane } from '../components/fx/CloseableDialogPane';
 import { useViewportTier } from '../components/fx/useViewport';
-import type { DBTargetDatapoint, EODDataPoint, TillReportDataPoint } from '../types/domain';
+import type {
+  DBTargetDatapoint,
+  EODDataPoint,
+  LeaveRequest,
+  Shift,
+  TillReportDataPoint,
+} from '../types/domain';
 
-type PeriodTab = 'WTD' | 'MTD' | 'YTD';
+const FALLBACK_STORE = { storeID: 0, storeName: '', storeHours: 8 };
 
-function getDatesForPeriod(period: PeriodTab, anchorIso: string): { start: string; end: string; dates: string[] } {
-  if (period === 'WTD') {
-    const mon = getMondayOfWeek(anchorIso);
-    const dates = Array.from({ length: 7 }, (_, i) => addDaysIso(mon, i));
-    return { start: dates[0], end: dates[6], dates };
-  }
-  if (period === 'MTD') {
-    const ym = anchorIso.slice(0, 7);
-    const dates = getMonthDates(ym);
-    return { start: dates[0], end: dates[dates.length - 1], dates };
-  }
-  const year = Number(anchorIso.slice(0, 4));
-  const dates: string[] = [];
-  for (let m = 1; m <= 12; m++) {
-    dates.push(`${year}-${String(m).padStart(2, '0')}-01`);
-  }
-  return { start: `${year}-01-01`, end: `${year}-12-31`, dates };
-}
-
-/**
- * Exact web counterpart of TargetGraphsPage.fxml + TargetGraphsPageController.java
- * verified against web/visual-baseline/javafx/02-target-graphs.png.
- */
 export function TargetGraphsPage() {
   const { currentStore, currentDate, config } = useAuth();
   const dialogPane = useDialogPane();
   const tier = useViewportTier();
   const isDesktop = tier === 'desktop';
   const isMobile = tier === 'mobile';
-  const [period, setPeriod] = useState<PeriodTab>('WTD');
+
+  const todayDate = useMemo(() => new Date().toISOString().slice(0, 10), []);
+  const [period, setPeriod] = useState<TargetPeriod>('WTD');
+  const [anchorDate, setAnchorDate] = useState<string>(currentDate);
   const [loading, setLoading] = useState(false);
+
   const [eodPoints, setEodPoints] = useState<EODDataPoint[]>([]);
   const [tillPoints, setTillPoints] = useState<TillReportDataPoint[]>([]);
   const [dbTargets, setDbTargets] = useState<DBTargetDatapoint[]>([]);
+  const [shifts, setShifts] = useState<Shift[]>([]);
+  const [modifications, setModifications] = useState<Shift[]>([]);
+  const [leaves, setLeaves] = useState<LeaveRequest[]>([]);
 
-  const { start, end, dates } = useMemo(
-    () => getDatesForPeriod(period, currentDate),
-    [period, currentDate]
+  const periodWindow = useMemo(
+    () => getTargetPeriodWindow(period, anchorDate, todayDate),
+    [period, anchorDate, todayDate]
   );
+
+  const isViewingToday = todayDate >= periodWindow.start && todayDate <= periodWindow.end;
 
   useEffect(() => {
     if (!currentStore) return;
     let cancelled = false;
     setLoading(true);
+    const storeId = currentStore.storeID;
+
     Promise.all([
-      eodApi.getRange(currentStore.storeID, start, end),
-      tillReportApi.getDataPoints(currentStore.storeID, start, end, config.zLiveEnabled),
-      targetApi.getMonth(currentStore.storeID, currentDate.slice(0, 7)),
+      eodApi.getRange(storeId, periodWindow.eodFetchStart, periodWindow.end),
+      tillReportApi.getDataPoints(storeId, periodWindow.start, periodWindow.end, config.zLiveEnabled),
+      Promise.all(periodWindow.months.map((ym) => targetApi.getMonth(storeId, ym))).then((lists) =>
+        lists.flat()
+      ),
+      rosterApi.getShifts(storeId, periodWindow.rosterStart, periodWindow.rosterEnd),
+      rosterApi.getModifications(storeId, periodWindow.rosterStart, periodWindow.rosterEnd),
+      leaveApi.getRange(storeId, periodWindow.rosterStart, periodWindow.rosterEnd),
     ])
-      .then(([eods, tills, targs]) => {
+      .then(([eods, tills, targs, fetchedShifts, fetchedMods, fetchedLeaves]) => {
         if (cancelled) return;
         setEodPoints(eods);
         setTillPoints(tills);
         setDbTargets(targs);
+        setShifts(fetchedShifts);
+        setModifications(fetchedMods);
+        setLeaves(fetchedLeaves);
       })
       .catch((err) => {
         if (!cancelled) dialogPane.showError('Error loading target graphs', err);
@@ -77,129 +89,162 @@ export function TargetGraphsPage() {
     return () => {
       cancelled = true;
     };
-  }, [currentStore, start, end, currentDate, config.zLiveEnabled]);
+  }, [currentStore, periodWindow, config.zLiveEnabled, dialogPane]);
 
-  const scriptsData = useMemo(
+  const dashboard = useMemo(
     () =>
-      buildTargetSeries({
-        dates,
-        metric: 'NoOfScripts',
+      buildTargetDashboard({
+        period,
+        anchorDate,
+        todayDate,
+        store: currentStore ?? FALLBACK_STORE,
         eodPoints,
         tillPoints,
         dbTargets,
-        priorYearDailyAvg: 155,
+        shifts,
+        modifications,
+        leaves,
       }),
-    [dates, eodPoints, tillPoints, dbTargets]
+    [
+      period,
+      anchorDate,
+      todayDate,
+      currentStore,
+      eodPoints,
+      tillPoints,
+      dbTargets,
+      shifts,
+      modifications,
+      leaves,
+    ]
   );
-
-  const otcData = useMemo(
-    () =>
-      buildTargetSeries({
-        dates,
-        metric: 'OTCCustomer',
-        eodPoints,
-        tillPoints,
-        dbTargets,
-        priorYearDailyAvg: 14.5,
-      }),
-    [dates, eodPoints, tillPoints, dbTargets]
-  );
-
-  const gpData = useMemo(
-    () =>
-      buildTargetSeries({
-        dates,
-        metric: 'GPDollar',
-        eodPoints,
-        tillPoints,
-        dbTargets,
-        priorYearDailyAvg: 3200,
-      }),
-    [dates, eodPoints, tillPoints, dbTargets]
-  );
-
-  const sofData = useMemo(
-    () =>
-      buildTargetSeries({
-        dates,
-        metric: 'ScriptsOnFile',
-        eodPoints,
-        tillPoints,
-        dbTargets,
-        priorYearDailyAvg: 320,
-      }),
-    [dates, eodPoints, tillPoints, dbTargets]
-  );
-
-  const medschecksAvg = useMemo(() => {
-    const vals = eodPoints.filter((e) => e.medschecks > 0).map((e) => e.medschecks);
-    if (vals.length === 0) return 4.38;
-    return vals.reduce((a, b) => a + b, 0) / vals.length;
-  }, [eodPoints]);
-
-  const medschecksTarget = useMemo(() => {
-    const rec = dbTargets.find((t) => t.targetName === 'MedsChecks');
-    return rec?.target2Actual && rec.target2Actual > 0 ? rec.target2Actual : 5;
-  }, [dbTargets]);
 
   return (
     <div className="fx-page">
-      {/* Top 3-column WTD / MTD / YTD Tab Bar */}
       <div style={{ display: 'flex', flexDirection: 'column', gap: 5 }}>
-        <div className="fx-tab-bar" style={{ gridTemplateColumns: 'repeat(3, 1fr)' }}>
-          {(['WTD', 'MTD', 'YTD'] as PeriodTab[]).map((tab) => (
+        <div
+          style={{
+            display: 'flex',
+            flexDirection: isMobile ? 'column' : 'row',
+            alignItems: isMobile ? 'stretch' : 'stretch',
+            gap: isMobile ? 8 : 10,
+            minWidth: 0,
+          }}
+        >
+          <div
+            className="fx-tab-bar"
+            style={{
+              gridTemplateColumns: 'repeat(3, 1fr)',
+              flex: isMobile ? undefined : 1,
+              minWidth: 0,
+            }}
+          >
+            {(['WTD', 'MTD', 'YTD'] as TargetPeriod[]).map((tab) => (
+              <button
+                key={tab}
+                type="button"
+                className={`fx-tab-item${period === tab ? ' active' : ''}`}
+                onClick={() => setPeriod(tab)}
+              >
+                {tab}
+              </button>
+            ))}
+          </div>
+
+          <div
+            className="fx-card"
+            style={{
+              flexDirection: 'row',
+              alignItems: 'center',
+              justifyContent: isMobile ? 'space-between' : 'center',
+              gap: 6,
+              padding: isMobile ? '6px 8px' : '0 10px',
+              minHeight: isMobile ? 42 : 50,
+              flexShrink: 0,
+              minWidth: 0,
+            }}
+          >
             <button
-              key={tab}
               type="button"
-              className={`fx-tab-item${period === tab ? ' active' : ''}`}
-              onClick={() => setPeriod(tab)}
+              className="mfx-btn mfx-btn-subtle fx-month-nav-btn"
+              aria-label="Previous period"
+              onClick={() => setAnchorDate((d) => shiftTargetAnchor(period, d, -1))}
+              style={{ minWidth: 32, height: 32, padding: '0 6px' }}
             >
-              {tab}
+              ‹
             </button>
-          ))}
+            <span
+              style={{
+                fontSize: 13,
+                fontWeight: 500,
+                color: 'var(--alpha-text-dark)',
+                whiteSpace: 'nowrap',
+                textAlign: 'center',
+                minWidth: isMobile ? 0 : 148,
+                overflow: 'hidden',
+                textOverflow: 'ellipsis',
+              }}
+            >
+              {dashboard.rangeLabel}
+            </span>
+            <button
+              type="button"
+              className="mfx-btn mfx-btn-subtle fx-month-nav-btn"
+              aria-label="Next period"
+              onClick={() => setAnchorDate((d) => shiftTargetAnchor(period, d, 1))}
+              style={{ minWidth: 32, height: 32, padding: '0 6px' }}
+            >
+              ›
+            </button>
+            {!isViewingToday && (
+              <button
+                type="button"
+                className="mfx-btn mfx-btn-subtle"
+                onClick={() => setAnchorDate(todayDate)}
+                style={{
+                  height: 28,
+                  padding: '0 8px',
+                  fontSize: 12,
+                  fontWeight: 500,
+                  color: '#0F60FF',
+                }}
+              >
+                Today
+              </button>
+            )}
+          </div>
         </div>
         {loading && <div className="mfx-progress-bar" />}
       </div>
 
-      {/* Nested BootstrapPane: 9 cols (2x2 GraphTiles) + 3 cols (2 Medusa GaugeTiles) */}
-      <div style={{ flex: 1, minHeight: 0, overflowY: 'auto', display: 'flex', flexDirection: 'column' }}>
+      <div
+        style={{
+          flex: 1,
+          minHeight: 0,
+          overflowY: 'auto',
+          display: 'flex',
+          flexDirection: 'column',
+        }}
+      >
         <BootstrapPane hgap={15} vgap={15} padding={4} fillHeight={isDesktop}>
           <BootstrapColumn xs={12} sm={12} lg={9}>
-            <BootstrapPane hgap={15} vgap={15} fillHeight={isDesktop} minRowHeight={isMobile ? 250 : 300}>
+            <BootstrapPane
+              hgap={15}
+              vgap={15}
+              fillHeight={isDesktop}
+              minRowHeight={isMobile ? 250 : 300}
+            >
               <BootstrapColumn xs={12} sm={6} md={6} lg={6}>
-                <GraphTile
-                  title="Number of Scripts"
-                  yAxisLabel="Script #"
-                  data={scriptsData}
-                  period={period}
-                />
+                <GraphTile series={dashboard.graphs.NoOfScripts} period={period} />
               </BootstrapColumn>
               <BootstrapColumn xs={12} sm={6} md={6} lg={6}>
-                <GraphTile
-                  title="OTC $/Customer"
-                  yAxisLabel="$/Customer"
-                  data={otcData}
-                  period={period}
-                  formatAsCurrency
-                />
+                <GraphTile series={dashboard.graphs.OTCCustomer} period={period} />
               </BootstrapColumn>
               <BootstrapColumn xs={12} sm={6} md={6} lg={6}>
-                <GraphTile
-                  title="GP ($)"
-                  yAxisLabel="Gross Profit ($)"
-                  data={gpData}
-                  period={period}
-                  formatAsCurrency
-                  showYAxis={false}
-                />
+                <GraphTile series={dashboard.graphs.GPDollar} period={period} />
               </BootstrapColumn>
               <BootstrapColumn xs={12} sm={6} md={6} lg={6}>
-                <GraphTile
-                  title="Scripts on File"
-                  yAxisLabel="No. of scripts on file"
-                  data={sofData}
-                  period={period}
-                />
+                <GraphTile series={dashboard.graphs.ScriptsOnFile} period={period} />
               </BootstrapColumn>
             </BootstrapPane>
           </BootstrapColumn>
@@ -217,13 +262,7 @@ export function TargetGraphsPage() {
                 md={isDesktop ? undefined : 6}
                 lg={6}
               >
-                <GaugeTile
-                  title="Medschecks"
-                  subtitle={`As of ${formatDateAU(currentDate)}`}
-                  value={medschecksAvg}
-                  min={0}
-                  max={medschecksTarget}
-                />
+                <GaugeTile gauge={dashboard.gauges.medschecks} />
               </BootstrapColumn>
               <BootstrapColumn
                 xs={isDesktop ? 12 : 6}
@@ -231,13 +270,7 @@ export function TargetGraphsPage() {
                 md={isDesktop ? undefined : 6}
                 lg={6}
               >
-                <GaugeTile
-                  title="Medschecks"
-                  subtitle={`As of ${formatDateAU(currentDate)}`}
-                  value={Number(Math.max(0, medschecksAvg - 0.5).toFixed(2))}
-                  min={0}
-                  max={medschecksTarget}
-                />
+                <GaugeTile gauge={dashboard.gauges.smsPatients} />
               </BootstrapColumn>
             </BootstrapPane>
           </BootstrapColumn>

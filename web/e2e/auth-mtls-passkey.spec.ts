@@ -115,11 +115,12 @@ test.describe('Containerized mTLS + Passkey + Remote Triage E2E', () => {
         },
       });
 
-      // Verify remote login page hides password input and requires Passkey
+      // Verify remote login page hides password and username inputs and requires Passkey
       await remotePage.goto(REMOTE_URL);
       await expect(remotePage.getByTestId('remote-device-badge')).toBeVisible();
       await expect(remotePage.getByTestId('passkey-signin-btn')).toBeVisible();
       await expect(remotePage.locator('input[type="password"]')).toHaveCount(0);
+      await expect(remotePage.locator('input[type="text"]')).toHaveCount(0);
 
       // Verify direct API password call from remote device is blocked (403)
       const remotePwStatus = await remotePage.evaluate(async () => {

@@ -152,6 +152,7 @@ function createSeedState() {
       const customers = Math.round(scripts * 1.65);
       const otcSales = Number((customers * (14.2 + (day % 4) * 0.9)).toFixed(2));
       const govtRecovery = Number((scripts * 22.4).toFixed(2));
+      const totalGovtContribution = Number((govtRecovery * 0.96).toFixed(2));
       const totalSales = Number((totalTakings + govtRecovery).toFixed(2));
       const gp = Number((totalSales * 0.36).toFixed(2));
 
@@ -190,6 +191,7 @@ function createSeedState() {
       addTill('Total Customers Served', customers, customers);
       addTill('Total Sales', customers + scripts, totalSales);
       addTill('Gross Profit ($)', 0, gp);
+      addTill('Total Government Contribution', 0, totalGovtContribution);
       addTill('Total GST Free Sales', Math.round(scripts * 1.1), Number((totalSales * 0.62).toFixed(2)));
       addTill('Total GST Sales', Math.round(customers * 0.8), Number((totalSales * 0.38).toFixed(2)));
       addTill('Total GST Collected', 0, Number((totalSales * 0.034).toFixed(2)));
@@ -502,12 +504,40 @@ function createSeedState() {
   };
 
   const targets = [
-    { date: '2026-12-01', storeID: 1, targetName: 'NoOfScripts', target1Growth: 5, target1Actual: 175, useTarget1Growth: true, target2Growth: 12, target2Actual: 195, useTarget2Growth: true },
+    // Store 1 — Dec 2026 monthly targets matching seeded till/EOD volumes
+    { date: '2026-12-01', storeID: 1, targetName: 'NoOfScripts', target1Growth: 5, target1Actual: 4800, useTarget1Growth: true, target2Growth: 12, target2Actual: 5200, useTarget2Growth: true },
     { date: '2026-12-01', storeID: 1, targetName: 'OTCCustomer', target1Growth: 4, target1Actual: 15.5, useTarget1Growth: true, target2Growth: 10, target2Actual: 17.0, useTarget2Growth: true },
-    { date: '2026-12-01', storeID: 1, targetName: 'GPDollar', target1Growth: 5, target1Actual: 3400, useTarget1Growth: true, target2Growth: 12, target2Actual: 3750, useTarget2Growth: true },
+    { date: '2026-12-01', storeID: 1, targetName: 'GPDollar', target1Growth: 5, target1Actual: 88000, useTarget1Growth: true, target2Growth: 12, target2Actual: 96000, useTarget2Growth: true },
     { date: '2026-12-01', storeID: 1, targetName: 'ScriptsOnFile', target1Growth: 5, target1Actual: 335, useTarget1Growth: true, target2Growth: 10, target2Actual: 355, useTarget2Growth: true },
-    { date: '2026-12-01', storeID: 1, targetName: 'MedsChecks', target1Growth: 5, target1Actual: 4, useTarget1Growth: false, target2Growth: 15, target2Actual: 5, useTarget2Growth: false },
+    { date: '2026-12-01', storeID: 1, targetName: 'MedsChecks', target1Growth: 5, target1Actual: 80, useTarget1Growth: false, target2Growth: 15, target2Actual: 95, useTarget2Growth: false },
     { date: '2026-12-01', storeID: 1, targetName: 'SMSPatients', target1Growth: 5, target1Actual: 95, useTarget1Growth: true, target2Growth: 10, target2Actual: 105, useTarget2Growth: true },
+    // Store 1 — Earlier 2026 months (Oct & Nov) for YTD continuity
+    { date: '2026-11-01', storeID: 1, targetName: 'NoOfScripts', target1Growth: 5, target1Actual: 4600, useTarget1Growth: true, target2Growth: 10, target2Actual: 4950, useTarget2Growth: true },
+    { date: '2026-11-01', storeID: 1, targetName: 'OTCCustomer', target1Growth: 4, target1Actual: 15.2, useTarget1Growth: true, target2Growth: 9, target2Actual: 16.6, useTarget2Growth: true },
+    { date: '2026-11-01', storeID: 1, targetName: 'GPDollar', target1Growth: 5, target1Actual: 84000, useTarget1Growth: true, target2Growth: 10, target2Actual: 91000, useTarget2Growth: true },
+    { date: '2026-11-01', storeID: 1, targetName: 'ScriptsOnFile', target1Growth: 5, target1Actual: 325, useTarget1Growth: true, target2Growth: 10, target2Actual: 345, useTarget2Growth: true },
+    { date: '2026-11-01', storeID: 1, targetName: 'MedsChecks', target1Growth: 5, target1Actual: 75, useTarget1Growth: false, target2Growth: 15, target2Actual: 90, useTarget2Growth: false },
+    { date: '2026-11-01', storeID: 1, targetName: 'SMSPatients', target1Growth: 5, target1Actual: 90, useTarget1Growth: true, target2Growth: 10, target2Actual: 100, useTarget2Growth: true },
+    { date: '2026-10-01', storeID: 1, targetName: 'NoOfScripts', target1Growth: 5, target1Actual: 4550, useTarget1Growth: true, target2Growth: 10, target2Actual: 4900, useTarget2Growth: true },
+    { date: '2026-10-01', storeID: 1, targetName: 'OTCCustomer', target1Growth: 4, target1Actual: 15.0, useTarget1Growth: true, target2Growth: 9, target2Actual: 16.4, useTarget2Growth: true },
+    { date: '2026-10-01', storeID: 1, targetName: 'GPDollar', target1Growth: 5, target1Actual: 83000, useTarget1Growth: true, target2Growth: 10, target2Actual: 90000, useTarget2Growth: true },
+    { date: '2026-10-01', storeID: 1, targetName: 'ScriptsOnFile', target1Growth: 5, target1Actual: 320, useTarget1Growth: true, target2Growth: 10, target2Actual: 340, useTarget2Growth: true },
+    { date: '2026-10-01', storeID: 1, targetName: 'MedsChecks', target1Growth: 5, target1Actual: 72, useTarget1Growth: false, target2Growth: 15, target2Actual: 88, useTarget2Growth: false },
+    { date: '2026-10-01', storeID: 1, targetName: 'SMSPatients', target1Growth: 5, target1Actual: 88, useTarget1Growth: true, target2Growth: 10, target2Actual: 98, useTarget2Growth: true },
+    // Store 1 — Prior year Dec 2025 monthly targets
+    { date: '2025-12-01', storeID: 1, targetName: 'NoOfScripts', target1Growth: 4, target1Actual: 4450, useTarget1Growth: true, target2Growth: 10, target2Actual: 4800, useTarget2Growth: true },
+    { date: '2025-12-01', storeID: 1, targetName: 'OTCCustomer', target1Growth: 3, target1Actual: 14.9, useTarget1Growth: true, target2Growth: 8, target2Actual: 16.0, useTarget2Growth: true },
+    { date: '2025-12-01', storeID: 1, targetName: 'GPDollar', target1Growth: 4, target1Actual: 81000, useTarget1Growth: true, target2Growth: 10, target2Actual: 88000, useTarget2Growth: true },
+    { date: '2025-12-01', storeID: 1, targetName: 'ScriptsOnFile', target1Growth: 4, target1Actual: 315, useTarget1Growth: true, target2Growth: 8, target2Actual: 335, useTarget2Growth: true },
+    { date: '2025-12-01', storeID: 1, targetName: 'MedsChecks', target1Growth: 5, target1Actual: 70, useTarget1Growth: false, target2Growth: 12, target2Actual: 85, useTarget2Growth: false },
+    { date: '2025-12-01', storeID: 1, targetName: 'SMSPatients', target1Growth: 4, target1Actual: 86, useTarget1Growth: true, target2Growth: 9, target2Actual: 95, useTarget2Growth: true },
+    // Store 2 — Dec 2026 monthly targets
+    { date: '2026-12-01', storeID: 2, targetName: 'NoOfScripts', target1Growth: 5, target1Actual: 5600, useTarget1Growth: true, target2Growth: 12, target2Actual: 6100, useTarget2Growth: true },
+    { date: '2026-12-01', storeID: 2, targetName: 'OTCCustomer', target1Growth: 4, target1Actual: 12.5, useTarget1Growth: true, target2Growth: 10, target2Actual: 13.8, useTarget2Growth: true },
+    { date: '2026-12-01', storeID: 2, targetName: 'GPDollar', target1Growth: 5, target1Actual: 112000, useTarget1Growth: true, target2Growth: 12, target2Actual: 122000, useTarget2Growth: true },
+    { date: '2026-12-01', storeID: 2, targetName: 'ScriptsOnFile', target1Growth: 5, target1Actual: 1850, useTarget1Growth: true, target2Growth: 10, target2Actual: 1950, useTarget2Growth: true },
+    { date: '2026-12-01', storeID: 2, targetName: 'MedsChecks', target1Growth: 5, target1Actual: 30, useTarget1Growth: false, target2Growth: 15, target2Actual: 36, useTarget2Growth: false },
+    { date: '2026-12-01', storeID: 2, targetName: 'SMSPatients', target1Growth: 5, target1Actual: 980, useTarget1Growth: true, target2Growth: 10, target2Actual: 1050, useTarget2Growth: true },
   ];
 
   // Document AI mock state
@@ -1213,7 +1243,19 @@ export function createMockApiHandler() {
     if (apiPath === '/targets/targets-by-key' && method === 'GET') {
       const storeId = Number(query.get('storeId'));
       const key = query.get('key');
-      return json(res, 200, db.targets.filter((t) => t.storeID === storeId && t.targetName === key));
+      const start = query.get('startDate') || '';
+      const end = query.get('endDate') || '';
+      return json(
+        res,
+        200,
+        db.targets.filter(
+          (t) =>
+            t.storeID === storeId &&
+            t.targetName === key &&
+            (!start || t.date >= start) &&
+            (!end || t.date <= end)
+        )
+      );
     }
 
     // ---- Roster & Leave ----

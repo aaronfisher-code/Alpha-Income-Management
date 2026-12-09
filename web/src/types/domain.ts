@@ -197,13 +197,6 @@ export interface DBTargetDatapoint {
   useTarget2Growth: boolean;
 }
 
-export interface TargetDataPoint {
-  date: string; // YYYY-MM-DD
-  actual: number;
-  target1: number;
-  target2: number;
-}
-
 export interface Shift {
   shiftID: number;
   storeID: number;

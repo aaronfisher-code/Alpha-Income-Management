@@ -1,36 +1,43 @@
 import React from 'react';
+import type { GaugeSummaryResult } from '../../domain/targets';
 
 interface GaugeTileProps {
-  title?: string;
-  subtitle?: string;
-  value: number;
-  min?: number;
-  max?: number;
+  gauge: GaugeSummaryResult;
 }
 
-/**
- * Exact web counterpart of GaugeTile.fxml + Medusa Gauge(SkinType.SLIM)
- * verified against comp-gauge-tile.png & 02-target-graphs.png.
- */
-export function GaugeTile({
-  title = 'Medschecks',
-  subtitle = 'As of today',
-  value,
-  min = 0,
-  max = 5,
-}: GaugeTileProps) {
-  const ratio = max > min ? Math.max(0, Math.min(1, (value - min) / (max - min))) : 0;
+export function GaugeTile({ gauge }: GaugeTileProps) {
+  const ratio = gauge.max > 0 ? Math.max(0, Math.min(1, gauge.actual / gauge.max)) : 0;
   const r = 82;
   const cx = 100;
   const cy = 100;
   const circumference = 2 * Math.PI * r;
   const dashOffset = circumference * (1 - ratio);
 
+  const showTarget1Tick =
+    gauge.target1 !== null &&
+    gauge.target2 !== null &&
+    gauge.target2 > gauge.target1 &&
+    gauge.max > 0;
+  const tickAngle = showTarget1Tick
+    ? (Math.min(1, gauge.target1! / gauge.max) * 2 * Math.PI) - Math.PI / 2
+    : 0;
+  const tickX1 = cx + (r - 8) * Math.cos(tickAngle);
+  const tickY1 = cy + (r - 8) * Math.sin(tickAngle);
+  const tickX2 = cx + (r + 8) * Math.cos(tickAngle);
+  const tickY2 = cy + (r + 8) * Math.sin(tickAngle);
+
+  const displayText = gauge.hasActual
+    ? Math.round(gauge.actual).toLocaleString('en-US')
+    : '—';
+  const valueFontSize = displayText.length >= 5 ? 34 : 42;
+
   return (
     <div className="fx-tile fx-gauge-tile">
-      <div style={{ textAlign: 'center', paddingTop: 10, flexShrink: 0 }}>
-        <div className="fx-graph-title">{title}</div>
-        <div style={{ fontSize: 13, color: 'var(--alpha-text)', marginTop: 2 }}>{subtitle}</div>
+      <div style={{ textAlign: 'center', paddingTop: 6, flexShrink: 0 }}>
+        <div className="fx-graph-title">{gauge.title}</div>
+        <div style={{ fontSize: 12.5, color: 'var(--alpha-text)', marginTop: 2 }}>
+          {gauge.subtitle}
+        </div>
       </div>
 
       <div
@@ -41,14 +48,10 @@ export function GaugeTile({
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'center',
-          padding: '8px 28px 14px',
+          padding: '4px 24px 4px',
         }}
       >
-        <svg
-          viewBox="0 0 200 200"
-          preserveAspectRatio="xMidYMid meet"
-        >
-          {/* Full #F3F2F7 track ring matching Medusa SLIM skin */}
+        <svg viewBox="0 0 200 200" preserveAspectRatio="xMidYMid meet">
           <circle
             cx={cx}
             cy={cy}
@@ -57,31 +60,55 @@ export function GaugeTile({
             stroke="#F3F2F7"
             strokeWidth="8"
           />
-          {/* Rounded #0F60FF arc starting at 12 o'clock clockwise */}
-          <circle
-            cx={cx}
-            cy={cy}
-            r={r}
-            fill="none"
-            stroke="#0F60FF"
-            strokeWidth="8"
-            strokeLinecap="round"
-            strokeDasharray={circumference}
-            strokeDashoffset={dashOffset}
-            transform={`rotate(-90 ${cx} ${cy})`}
-            style={{ transition: 'stroke-dashoffset 400ms ease' }}
-          />
+          {ratio > 0 && (
+            <circle
+              cx={cx}
+              cy={cy}
+              r={r}
+              fill="none"
+              stroke="#0F60FF"
+              strokeWidth="8"
+              strokeLinecap="round"
+              strokeDasharray={circumference}
+              strokeDashoffset={dashOffset}
+              transform={`rotate(-90 ${cx} ${cy})`}
+              style={{ transition: 'stroke-dashoffset 400ms ease' }}
+            />
+          )}
+          {showTarget1Tick && (
+            <line
+              x1={tickX1}
+              y1={tickY1}
+              x2={tickX2}
+              y2={tickY2}
+              stroke="#FFBD29"
+              strokeWidth="3.5"
+              strokeLinecap="round"
+            />
+          )}
           <text
             x={cx}
-            y={cy + 14}
+            y={cy + 13}
             textAnchor="middle"
-            fontSize="42"
+            fontSize={valueFontSize}
             fontWeight="300"
             fill="#6e6b7b"
           >
-            {value.toFixed(2)}
+            {displayText}
           </text>
         </svg>
+      </div>
+
+      <div
+        style={{
+          textAlign: 'center',
+          fontSize: 12,
+          color: 'var(--alpha-text)',
+          paddingBottom: 6,
+          flexShrink: 0,
+        }}
+      >
+        {gauge.statusLine}
       </div>
     </div>
   );

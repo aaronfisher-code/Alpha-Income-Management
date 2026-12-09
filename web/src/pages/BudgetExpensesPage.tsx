@@ -12,6 +12,7 @@ import {
 import { PERMISSIONS, hasPermission } from '../domain/permissions';
 import { computeRosterSummary, getMonthDates } from '../domain/rosterUtils';
 import { computeGrowthFromTarget, computeTargetFromGrowth } from '../domain/calculations';
+import { computePriorYearTargetBaselines } from '../domain/targets';
 import { MonthYearSelector } from '../components/fx/MonthYearSelector';
 import { useDialogPane } from '../components/fx/CloseableDialogPane';
 import { useIsMobile } from '../components/fx/useViewport';
@@ -136,19 +137,7 @@ export function BudgetExpensesPage() {
       setSpreadsheetIncome({ cpa: cpaTot, lantern: tacTot, other: otherTot });
       setBudget(budgetRec ?? EMPTY_BUDGET(currentStore.storeID, yearMonth));
 
-      // Compute prior-year monthly/daily reference averages
-      const sumKey = (k: string, field: 'amount' | 'quantity') =>
-        prevTills.filter((t) => t.key === k).reduce((a, b) => a + Number(b[field] || 0), 0);
-      const prevCust = sumKey('Total Customers Served', 'quantity');
-      const prevOtcAmt = sumKey('Total Sales-OTC Sales', 'amount');
-      const prevPy: Record<TargetNameKey, number> = {
-        NoOfScripts: Math.round(sumKey('Script Count', 'quantity')),
-        OTCCustomer: prevCust > 0 ? Number((prevOtcAmt / prevCust).toFixed(2)) : 0,
-        GPDollar: Number(sumKey('Gross Profit ($)', 'amount').toFixed(2)),
-        ScriptsOnFile: prevEods.length > 0 ? Math.round(prevEods.reduce((a, e) => a + e.scriptsOnFile, 0) / prevEods.length) : 0,
-        MedsChecks: prevEods.reduce((a, e) => a + e.medschecks, 0),
-        SMSPatients: prevEods.length > 0 ? Math.round(prevEods.reduce((a, e) => a + e.smsPatients, 0) / prevEods.length) : 0,
-      };
+      const prevPy = computePriorYearTargetBaselines(prevTills, prevEods);
       setPriorYear(prevPy);
 
       const tMap = {} as Record<TargetNameKey, DBTargetDatapoint>;
