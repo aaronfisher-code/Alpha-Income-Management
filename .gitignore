@@ -25,3 +25,11 @@ AlphaIncome.log
 # SQL exports can contain production data; keep them out of source control.
 local-db/*.sql
 !local-db/bootstrap.sql
+
+# Web build, dependencies, and generated parity artifacts
+web/node_modules/
+web/dist/
+web/playwright-report/
+web/test-results/
+web/visual-baseline/web/
+web/visual-baseline/diff/
