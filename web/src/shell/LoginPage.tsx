@@ -437,8 +437,7 @@ export function LoginPage() {
                 color: '#64748B',
               }}
             >
-              Direct password sign-in is only enabled on mTLS-verified shop computers. Need remote access on a new
-              phone or laptop? Ask an administrator for a one-time Passkey invite link.
+              Need remote access on a new phone or laptop? Ask an administrator for a one-time Passkey invite link.
             </div>
           </form>
         )}
