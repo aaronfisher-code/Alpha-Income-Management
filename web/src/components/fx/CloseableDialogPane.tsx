@@ -1,4 +1,4 @@
-import React, { createContext, useCallback, useContext, useState } from 'react';
+import React, { createContext, useCallback, useContext, useMemo, useState } from 'react';
 import { FxIcon } from './Icons';
 
 export interface DialogSpec {
@@ -112,8 +112,13 @@ export function DialogPaneProvider({ children }: { children: React.ReactNode }) 
     [dismiss]
   );
 
+  const contextValue = useMemo(
+    () => ({ showInfo, showWarning, showError, showConfirm, showBlank }),
+    [showInfo, showWarning, showError, showConfirm, showBlank]
+  );
+
   return (
-    <DialogContext.Provider value={{ showInfo, showWarning, showError, showConfirm, showBlank }}>
+    <DialogContext.Provider value={contextValue}>
       {children}
       {dialogs.map((dlg) => (
         <div

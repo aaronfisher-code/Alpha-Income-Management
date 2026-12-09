@@ -497,4 +497,80 @@ export interface ClientConfig {
   zLiveEnabled: boolean;
   version: string;
   mockMode: boolean;
+  isShopDevice?: boolean;
+  allowPasswordLogin?: boolean;
+  shopAuthMethod?: 'mtls' | 'fallback' | 'mock' | 'dev' | null;
+  shopDeviceLabel?: string | null;
+  fallbackExpiresAt?: string | null;
+  passkeyEnabled?: boolean;
+  shopIdleTimeoutMs?: number;
+}
+
+export interface PasskeySummary {
+  id: number;
+  userId: number;
+  deviceName: string;
+  transports: string[];
+  createdAt: string;
+  lastUsedAt: string | null;
+}
+
+export interface PasskeyInviteSummary {
+  tokenHash: string;
+  userId: number;
+  createdByUserId: number;
+  deviceLabel: string;
+  expiresAt: string;
+  usedAt: string | null;
+  revokedAt: string | null;
+  createdAt: string;
+}
+
+export interface PasskeyInviteCreated {
+  token: string;
+  tokenHash: string;
+  userId: number;
+  username: string;
+  displayName: string;
+  deviceLabel: string;
+  expiresAt: string;
+}
+
+export interface PasskeyInvitePreview {
+  valid: boolean;
+  reason: string | null;
+  userId: number | null;
+  username: string | null;
+  displayName: string | null;
+  deviceLabel: string | null;
+  expiresAt: string | null;
+}
+
+export interface UserPasskeyAdminInfo {
+  userId: number;
+  requirePasskeyAlways: boolean;
+  passkeys: PasskeySummary[];
+  invites: PasskeyInviteSummary[];
+}
+
+export interface ShopFallbackSummary {
+  tokenHash: string;
+  label: string;
+  createdByUserId: number;
+  expiresAt: string;
+  revokedAt: string | null;
+  createdAt: string;
+}
+
+export interface ShopFallbackCreated {
+  token: string;
+  tokenHash: string;
+  label: string;
+  expiresAt: string;
+}
+
+export interface SessionMeResponse {
+  user: User;
+  permissions: Permission[];
+  stores: Store[];
 }

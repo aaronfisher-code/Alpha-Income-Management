@@ -25,16 +25,23 @@ import type {
   Invoice,
   InvoiceSupplier,
   LeaveRequest,
+  PasskeyInviteCreated,
+  PasskeyInvitePreview,
+  PasskeySummary,
   Permission,
   ScanSchedule,
   ScannedInvoice,
+  SessionMeResponse,
   Shift,
+  ShopFallbackCreated,
+  ShopFallbackSummary,
   SpecialDateObj,
   StatementComparison,
   StatementCompletion,
   Store,
   TillReportDataPoint,
   User,
+  UserPasskeyAdminInfo,
   UserPermissionDTO,
   WatchFolder,
   WatchFolderInput,
@@ -45,8 +52,8 @@ import type {
 
 let cachedConfig: ClientConfig | null = null;
 
-export async function getClientConfig(): Promise<ClientConfig> {
-  if (cachedConfig) return cachedConfig;
+export async function getClientConfig(forceRefresh = false): Promise<ClientConfig> {
+  if (cachedConfig && !forceRefresh) return cachedConfig;
   const { data } = await apiRequest<ClientConfig>('/client-config');
   cachedConfig = data;
   return data;
@@ -948,6 +955,161 @@ export const documentAiApi = {
       method: 'DELETE',
       responseType: 'void',
       includeSession: true,
+    });
+  },
+};
+
+// =========================================================================
+// WebAuthn Passkeys, Session Hydration & Remote-Triage Shop Fallbacks
+// =========================================================================
+export interface WebAuthnOptionsEnvelope {
+  challengeId: string;
+  publicKey: Record<string, any>;
+  username?: string | null;
+  displayName?: string | null;
+  deviceLabel?: string | null;
+}
+
+export const authApi = {
+  async getSessionMe(): Promise<SessionMeResponse> {
+    const { data } = await apiRequest<SessionMeResponse>('/auth/me');
+    return data;
+  },
+  async passkeyLoginOptions(username?: string): Promise<WebAuthnOptionsEnvelope> {
+    const { data } = await apiRequest<WebAuthnOptionsEnvelope>('/auth/passkey/login/options', {
+      method: 'POST',
+      body: { username: username?.trim() || null },
+    });
+    return data;
+  },
+  async passkeyLoginVerify(challengeId: string, credential: Record<string, unknown>): Promise<User> {
+    const { data, headers } = await apiRequest<User>('/auth/passkey/login/verify', {
+      method: 'POST',
+      body: { challengeId, credential },
+    });
+    const session = headers.get('X-Alpha-Session');
+    if (session) setAlphaSession(session);
+    return data;
+  },
+  async passkeyRegisterOptions(params: {
+    inviteToken?: string;
+    deviceName?: string;
+  } = {}): Promise<WebAuthnOptionsEnvelope> {
+    const { data } = await apiRequest<WebAuthnOptionsEnvelope>('/auth/passkey/register/options', {
+      method: 'POST',
+      body: {
+        inviteToken: params.inviteToken || null,
+        deviceName: params.deviceName || null,
+      },
+    });
+    return data;
+  },
+  async passkeyRegisterVerify(params: {
+    challengeId: string;
+    credential: Record<string, unknown>;
+    deviceName?: string;
+    inviteToken?: string;
+  }): Promise<{ passkey: PasskeySummary; user: User }> {
+    const { data, headers } = await apiRequest<{ passkey: PasskeySummary; user: User }>(
+      '/auth/passkey/register/verify',
+      {
+        method: 'POST',
+        body: {
+          challengeId: params.challengeId,
+          credential: params.credential,
+          deviceName: params.deviceName || null,
+          inviteToken: params.inviteToken || null,
+        },
+      }
+    );
+    const session = headers.get('X-Alpha-Session');
+    if (session) setAlphaSession(session);
+    return data;
+  },
+  async previewInvite(token: string): Promise<PasskeyInvitePreview> {
+    const { data } = await apiRequest<PasskeyInvitePreview>(
+      `/auth/invites/preview?token=${encodeURIComponent(token)}`
+    );
+    return data;
+  },
+  async getMyPasskeys(): Promise<PasskeySummary[]> {
+    const { data } = await apiRequest<PasskeySummary[]>('/web-auth/passkeys/me');
+    return data ?? [];
+  },
+  async deletePasskey(credentialRowId: number): Promise<void> {
+    await apiRequest<void>(`/web-auth/passkeys/${credentialRowId}`, {
+      method: 'DELETE',
+      responseType: 'void',
+    });
+  },
+  async getUserPasskeys(userId: number): Promise<UserPasskeyAdminInfo> {
+    const { data } = await apiRequest<UserPasskeyAdminInfo>(`/web-auth/users/${userId}/passkeys`);
+    return data;
+  },
+  async updateUserAuthSettings(userId: number, requirePasskeyAlways: boolean): Promise<void> {
+    await apiRequest<void>(`/web-auth/users/${userId}/settings`, {
+      method: 'PUT',
+      body: { requirePasskeyAlways },
+      responseType: 'void',
+    });
+  },
+  async createInvite(params: {
+    userId: number;
+    deviceLabel: string;
+    expiresInMinutes?: number;
+  }): Promise<PasskeyInviteCreated> {
+    const { data } = await apiRequest<PasskeyInviteCreated>('/web-auth/invites', {
+      method: 'POST',
+      body: params,
+    });
+    return data;
+  },
+  async revokeInvite(tokenHash: string): Promise<void> {
+    await apiRequest<void>(`/web-auth/invites/${encodePathSegment(tokenHash)}`, {
+      method: 'DELETE',
+      responseType: 'void',
+    });
+  },
+  async revokeUserSessions(userId: number): Promise<void> {
+    await apiRequest<void>(`/web-auth/users/${userId}/revoke-sessions`, {
+      method: 'POST',
+      responseType: 'void',
+    });
+  },
+  async listShopFallbacks(): Promise<ShopFallbackSummary[]> {
+    const { data } = await apiRequest<ShopFallbackSummary[]>('/web-auth/shop-fallbacks');
+    return data ?? [];
+  },
+  async createShopFallback(params: {
+    label: string;
+    durationHours: number;
+  }): Promise<ShopFallbackCreated> {
+    const { data } = await apiRequest<ShopFallbackCreated>('/web-auth/shop-fallbacks', {
+      method: 'POST',
+      body: params,
+    });
+    return data;
+  },
+  async revokeShopFallback(tokenHash: string): Promise<void> {
+    await apiRequest<void>(`/web-auth/shop-fallbacks/${encodePathSegment(tokenHash)}`, {
+      method: 'DELETE',
+      responseType: 'void',
+    });
+  },
+  async redeemShopFallback(token: string): Promise<{ valid: boolean; label: string; expiresAt: string }> {
+    const { data } = await apiRequest<{ valid: boolean; label: string; expiresAt: string }>(
+      '/auth/shop-fallback/redeem',
+      {
+        method: 'POST',
+        body: { token },
+      }
+    );
+    return data;
+  },
+  async clearShopFallback(): Promise<void> {
+    await apiRequest<void>('/auth/shop-fallback/clear', {
+      method: 'POST',
+      responseType: 'void',
     });
   },
 };

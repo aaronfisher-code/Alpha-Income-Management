@@ -33,3 +33,7 @@ web/playwright-report/
 web/test-results/
 web/visual-baseline/web/
 web/visual-baseline/diff/
+
+# Local containerized mTLS certs and extracted DB backups
+docker/certs/
+docker/db-init/*.sql

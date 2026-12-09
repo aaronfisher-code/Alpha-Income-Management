@@ -1,0 +1,92 @@
+services:
+  alpha-mysql:
+    image: mysql:8.4
+    container_name: alpha-auth-mysql
+    command: ["--lower-case-table-names=1"]
+    environment:
+      MYSQL_ROOT_PASSWORD: alpha-local-root-pass
+      MYSQL_DATABASE: rosterdb_prod
+      MYSQL_USER: alpha
+      MYSQL_PASSWORD: alpha-local-db-pass
+      TZ: Australia/Melbourne
+    volumes:
+      - ./docker/db-init:/docker-entrypoint-initdb.d:ro
+      - alpha-mysql-data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -uroot -palpha-local-root-pass --silent"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+      start_period: 15s
+    networks:
+      - alpha-auth-net
+
+  alpha-api:
+    build:
+      context: ../Alpha-API
+      dockerfile: ../Alpha-Income-Management/docker/Dockerfile.api
+    container_name: alpha-auth-api
+    depends_on:
+      alpha-mysql:
+        condition: service_healthy
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:mysql://alpha-mysql:3306/rosterdb_prod?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=Australia/Melbourne
+      SPRING_DATASOURCE_USERNAME: alpha
+      SPRING_DATASOURCE_PASSWORD: alpha-local-db-pass
+      API_TOKEN: alpha-local-auth-test-api-token-32chars
+      ALPHA_Z_AGENT_ENABLED: "false"
+      ALPHA_WEBAUTH_ALLOWED_ORIGINS: "https://app.alpha.test:8443,https://shop.alpha.test:8444,https://app.localhost:8443,https://localhost:8443,https://shop.localhost:8444"
+      ALPHA_WEBAUTH_RP_ID: "alpha.test"
+      ALPHA_WEBAUTH_REQUIRE_USER_VERIFICATION: "false"
+      TZ: Australia/Melbourne
+    healthcheck:
+      test: ["CMD-SHELL", "bash -c 'exec 3<>/dev/tcp/127.0.0.1/8080 && printf \"GET /stores HTTP/1.0\\r\\nHost: localhost\\r\\nAuthorization: Bearer alpha-local-auth-test-api-token-32chars\\r\\n\\r\\n\" >&3 && head -n 1 <&3 | grep -q 200'"]
+      interval: 5s
+      timeout: 5s
+      retries: 25
+      start_period: 15s
+    networks:
+      - alpha-auth-net
+
+  alpha-web:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.web
+    container_name: alpha-auth-web
+    depends_on:
+      alpha-api:
+        condition: service_healthy
+    environment:
+      HOST: 0.0.0.0
+      PORT: "3000"
+      ALPHA_API_BASE_URL: http://alpha-api:8080
+      ALPHA_API_TOKEN: alpha-local-auth-test-api-token-32chars
+      ALPHA_MTLS_REQUIRED_FOR_PASSWORD: "true"
+      ALPHA_MTLS_SHARED_SECRET: alpha-mtls-proxy-secret-local-test
+      ALPHA_WEBAUTHN_RP_ID: "alpha.test"
+      ALPHA_Z_LIVE_ENABLED: "false"
+    networks:
+      - alpha-auth-net
+
+  alpha-proxy:
+    image: caddy:2-alpine
+    container_name: alpha-auth-proxy
+    depends_on:
+      - alpha-web
+    environment:
+      ALPHA_MTLS_SHARED_SECRET: alpha-mtls-proxy-secret-local-test
+    ports:
+      - "127.0.0.1:8443:8443"
+      - "127.0.0.1:8444:8444"
+    volumes:
+      - ./docker/Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./docker/certs:/certs:ro
+    networks:
+      - alpha-auth-net
+
+networks:
+  alpha-auth-net:
+    driver: bridge
+
+volumes:
+  alpha-mysql-data:

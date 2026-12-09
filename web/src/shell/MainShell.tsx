@@ -4,6 +4,7 @@ import { useAuth } from './AuthContext';
 import { PERMISSIONS, hasPermission } from '../domain/permissions';
 import { ActionableFilterComboBox } from '../components/fx/ActionableFilterComboBox';
 import { FxIcon } from '../components/fx/Icons';
+import { MyPasskeysModal, ShopFallbackModal } from './SecurityDrawers';
 
 interface NavItem {
   id: string;
@@ -24,6 +25,7 @@ export function MainShell() {
     stores,
     currentStore,
     pendingStoreSelection,
+    config,
     setCurrentStore,
     confirmInitialStore,
     logout,
@@ -33,8 +35,11 @@ export function MainShell() {
   const [sidebarExpanded, setSidebarExpanded] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [userMenuOpen, setUserMenuOpen] = useState(false);
+  const [passkeysModalOpen, setPasskeysModalOpen] = useState(false);
+  const [shopFallbackModalOpen, setShopFallbackModalOpen] = useState(false);
   const [pickerStoreId, setPickerStoreId] = useState<number>(currentStore?.storeID ?? stores[0]?.storeID ?? 0);
   const userMenuRef = useRef<HTMLDivElement>(null);
+  const canManageUsers = hasPermission(user, PERMISSIONS.USERS_EDIT);
 
   useEffect(() => {
     if (pendingStoreSelection && pendingStoreSelection.length > 0) {
@@ -127,8 +132,80 @@ export function MainShell() {
           {userMenuOpen && (
             <div
               className="fx-popover"
-              style={{ top: 'calc(100% + 8px)', right: 0, width: 210, padding: 6 }}
+              style={{ top: 'calc(100% + 8px)', right: 0, width: 230, padding: 6 }}
             >
+              {!config.mockMode && (
+                <>
+                  <button
+                    type="button"
+                    data-testid="menu-my-passkeys"
+                    onClick={() => {
+                      setUserMenuOpen(false);
+                      setPasskeysModalOpen(true);
+                    }}
+                    style={{
+                      width: '100%',
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: 12,
+                      padding: '10px 14px',
+                      border: 'none',
+                      borderRadius: 6,
+                      background: 'transparent',
+                      color: '#6e6b7b',
+                      fontSize: 14.5,
+                      fontWeight: 500,
+                      cursor: 'pointer',
+                      textAlign: 'left',
+                    }}
+                    onMouseEnter={(e) => {
+                      e.currentTarget.style.background = '#E5EEFF';
+                      e.currentTarget.style.color = '#0F60FF';
+                    }}
+                    onMouseLeave={(e) => {
+                      e.currentTarget.style.background = 'transparent';
+                      e.currentTarget.style.color = '#6e6b7b';
+                    }}
+                  >
+                    <span>My Passkeys</span>
+                  </button>
+                  {canManageUsers && (
+                    <button
+                      type="button"
+                      data-testid="menu-shop-fallback"
+                      onClick={() => {
+                        setUserMenuOpen(false);
+                        setShopFallbackModalOpen(true);
+                      }}
+                      style={{
+                        width: '100%',
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: 12,
+                        padding: '10px 14px',
+                        border: 'none',
+                        borderRadius: 6,
+                        background: 'transparent',
+                        color: '#6e6b7b',
+                        fontSize: 14.5,
+                        fontWeight: 500,
+                        cursor: 'pointer',
+                        textAlign: 'left',
+                      }}
+                      onMouseEnter={(e) => {
+                        e.currentTarget.style.background = '#E5EEFF';
+                        e.currentTarget.style.color = '#0F60FF';
+                      }}
+                      onMouseLeave={(e) => {
+                        e.currentTarget.style.background = 'transparent';
+                        e.currentTarget.style.color = '#6e6b7b';
+                      }}
+                    >
+                      <span>Shop PC Overrides</span>
+                    </button>
+                  )}
+                </>
+              )}
               <button
                 type="button"
                 onClick={() => {
@@ -159,7 +236,7 @@ export function MainShell() {
                 }}
               >
                 <FxIcon.Power size={17} />
-                <span>Logout</span>
+                <span>{config.isShopDevice && !config.mockMode ? 'Switch User / Logout' : 'Logout'}</span>
               </button>
             </div>
           )}
@@ -271,6 +348,10 @@ export function MainShell() {
             </div>
           </div>
         </div>
+      )}
+      <MyPasskeysModal open={passkeysModalOpen} onClose={() => setPasskeysModalOpen(false)} />
+      {canManageUsers && (
+        <ShopFallbackModal open={shopFallbackModalOpen} onClose={() => setShopFallbackModalOpen(false)} />
       )}
     </div>
   );

@@ -3,6 +3,8 @@ import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { AuthProvider, useAuth } from './shell/AuthContext';
 import { DialogPaneProvider } from './components/fx/CloseableDialogPane';
 import { LoginPage } from './shell/LoginPage';
+import { PasskeyEnrollPage } from './shell/PasskeyEnrollPage';
+import { ShopFallbackRedeemPage } from './shell/ShopFallbackRedeemPage';
 import { MainShell } from './shell/MainShell';
 import { TargetGraphsPage } from './pages/TargetGraphsPage';
 import { EodDataEntryPage } from './pages/EodDataEntryPage';
@@ -32,14 +34,41 @@ function PermissionGate({
 }
 
 function AppRoutes() {
-  const { user } = useAuth();
+  const { user, hydrating } = useAuth();
+
+  if (hydrating) {
+    return (
+      <div
+        style={{
+          display: 'flex',
+          height: '100vh',
+          width: '100vw',
+          alignItems: 'center',
+          justifyContent: 'center',
+          background: '#EDF0F7',
+          color: '#5e5873',
+          fontSize: 15,
+        }}
+      >
+        Loading Alpha...
+      </div>
+    );
+  }
 
   if (!user) {
-    return <LoginPage />;
+    return (
+      <Routes>
+        <Route path="/enroll" element={<PasskeyEnrollPage />} />
+        <Route path="/shop-fallback" element={<ShopFallbackRedeemPage />} />
+        <Route path="*" element={<LoginPage />} />
+      </Routes>
+    );
   }
 
   return (
     <Routes>
+      <Route path="/enroll" element={<PasskeyEnrollPage />} />
+      <Route path="/shop-fallback" element={<ShopFallbackRedeemPage />} />
       <Route element={<MainShell />}>
         <Route path="/" element={<Navigate to="/targets" replace />} />
         <Route path="/targets" element={<TargetGraphsPage />} />

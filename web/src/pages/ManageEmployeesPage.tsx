@@ -6,6 +6,7 @@ import { CompatibleFilterView } from '../components/fx/CompatibleFilterView';
 import { SlideOverDrawer } from '../components/fx/SlideOverDrawer';
 import { useDialogPane } from '../components/fx/CloseableDialogPane';
 import { FxIcon } from '../components/fx/Icons';
+import { UserPasskeyAdminSection } from '../shell/SecurityDrawers';
 import type { Permission, Store, User } from '../types/domain';
 
 /**
@@ -14,7 +15,7 @@ import type { Permission, Store, User } from '../types/domain';
  * live ShiftCard avatar preview + Active/Inactive toggle + nested Permissions checklist).
  */
 export function ManageEmployeesPage() {
-  const { user: currentUser } = useAuth();
+  const { user: currentUser, config } = useAuth();
   const dialogPane = useDialogPane();
   const canEditUsers = hasPermission(currentUser, PERMISSIONS.USERS_EDIT);
   const canEditStores = hasPermission(currentUser, PERMISSIONS.STORES_EDIT);
@@ -555,6 +556,10 @@ export function ManageEmployeesPage() {
         >
           Modify Staff Permissions ({userForm.permissionIds.length})
         </button>
+
+        {editingUser && !config.mockMode && (
+          <UserPasskeyAdminSection userId={editingUser.userID} username={editingUser.username} />
+        )}
 
         <button
           type="button"
