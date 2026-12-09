@@ -11,6 +11,7 @@ import { MfxDatePicker } from '../components/fx/MfxDatePicker';
 import { TimePickerInput } from '../components/fx/TimePickerPopover';
 import { useDialogPane } from '../components/fx/CloseableDialogPane';
 import { FxIcon } from '../components/fx/Icons';
+import { useViewportTier } from '../components/fx/useViewport';
 import type { LeaveRequest, User } from '../types/domain';
 
 const LEAVE_TYPES = [
@@ -31,6 +32,10 @@ export function LeaveManagementPage() {
   const { currentStore, currentDate, setCurrentDate } = useAuth();
   const navigate = useNavigate();
   const dialogPane = useDialogPane();
+  const tier = useViewportTier();
+  const isDesktop = tier === 'desktop';
+  const isTablet = tier === 'tablet';
+  const isMobile = tier === 'mobile';
   const yearMonth = currentDate.slice(0, 7);
 
   const [loading, setLoading] = useState(false);
@@ -111,6 +116,20 @@ export function LeaveManagementPage() {
     }
   };
 
+  const openEditLeave = (l: LeaveRequest) => {
+    setEditing(l);
+    setForm({
+      userID: l.userID,
+      leaveType: l.leaveType,
+      startDate: l.fromDate.slice(0, 10),
+      startTime: l.fromDate.slice(11, 19) || '09:00:00',
+      endDate: l.toDate.slice(0, 10),
+      endTime: l.toDate.slice(11, 19) || '17:00:00',
+      reason: l.leaveReason || '',
+    });
+    setDrawerOpen(true);
+  };
+
   return (
     <div className="fx-page" style={{ overflow: 'hidden' }}>
       <MonthYearSelector
@@ -127,67 +146,105 @@ export function LeaveManagementPage() {
       <div className="fx-card" style={{ flex: 1, overflow: 'hidden' }}>
         <CompatibleFilterView
           title="Leave Requests this month"
-          subtitle="Double click a leave request to edit"
+          subtitle={isDesktop ? 'Double click a leave request to edit' : 'Tap a leave request to edit'}
           filterText={search}
           onFilterTextChange={setSearch}
           placeholder="Search employee or leave type..."
         />
-        <div className="fx-table-wrap">
-          <table className="fx-table fx-table-fill">
-            <thead>
-              <tr>
-                <th>Employee name</th>
-                <th>Employee Role</th>
-                <th>Leave Type</th>
-                <th>Leave Start</th>
-                <th>Leave End</th>
-                <th className="fx-col-fill">Reason</th>
-              </tr>
-            </thead>
-            <tbody>
-              {filtered.length === 0 ? (
+        {isMobile ? (
+          <div className="fx-mobile-cards fx-mobile-list-pad-fab">
+            {filtered.length === 0 ? (
+              <div className="fx-table-empty">No leave requests for this month</div>
+            ) : (
+              filtered.map((l) => (
+                <div
+                  key={l.leaveID}
+                  className="fx-mobile-card interactive"
+                  role="button"
+                  tabIndex={0}
+                  onClick={() => openEditLeave(l)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault();
+                      openEditLeave(l);
+                    }
+                  }}
+                >
+                  <div className="fx-mobile-card-head">
+                    <div style={{ minWidth: 0 }}>
+                      <div className="fx-mobile-card-title">
+                        {l.employeeFirstName} {l.employeeLastName}
+                      </div>
+                      {l.employeeRole && <div className="fx-mobile-card-subtitle">{l.employeeRole}</div>}
+                    </div>
+                    <span className="fx-mobile-card-badge primary">{l.leaveType}</span>
+                  </div>
+                  <div className="fx-mobile-card-grid">
+                    <div className="fx-mobile-card-kv">
+                      <span className="fx-mobile-card-kv-label">Start</span>
+                      <span className="fx-mobile-card-kv-val">
+                        {formatDateAU(l.fromDate.slice(0, 10))} {l.fromDate.slice(11, 16)}
+                      </span>
+                    </div>
+                    <div className="fx-mobile-card-kv">
+                      <span className="fx-mobile-card-kv-label">End</span>
+                      <span className="fx-mobile-card-kv-val">
+                        {formatDateAU(l.toDate.slice(0, 10))} {l.toDate.slice(11, 16)}
+                      </span>
+                    </div>
+                  </div>
+                  {l.leaveReason && <div className="fx-mobile-card-note">{l.leaveReason}</div>}
+                </div>
+              ))
+            )}
+          </div>
+        ) : (
+          <div className="fx-table-wrap">
+            <table className={`fx-table fx-table-fill${isTablet ? ' fx-table-sticky-first' : ''}`}>
+              <thead>
                 <tr>
-                  <td colSpan={6} className="fx-table-empty">
-                    No leave requests for this month
-                  </td>
+                  <th>Employee name</th>
+                  <th>Employee Role</th>
+                  <th>Leave Type</th>
+                  <th>Leave Start</th>
+                  <th>Leave End</th>
+                  <th className="fx-col-fill">Reason</th>
                 </tr>
-              ) : (
-                filtered.map((l) => (
-                  <tr
-                    key={l.leaveID}
-                    style={{ cursor: 'pointer' }}
-                    onDoubleClick={() => {
-                      setEditing(l);
-                      setForm({
-                        userID: l.userID,
-                        leaveType: l.leaveType,
-                        startDate: l.fromDate.slice(0, 10),
-                        startTime: l.fromDate.slice(11, 19) || '09:00:00',
-                        endDate: l.toDate.slice(0, 10),
-                        endTime: l.toDate.slice(11, 19) || '17:00:00',
-                        reason: l.leaveReason || '',
-                      });
-                      setDrawerOpen(true);
-                    }}
-                  >
-                    <td className="left">
-                      {l.employeeFirstName} {l.employeeLastName}
+              </thead>
+              <tbody>
+                {filtered.length === 0 ? (
+                  <tr>
+                    <td colSpan={6} className="fx-table-empty">
+                      No leave requests for this month
                     </td>
-                    <td>{l.employeeRole}</td>
-                    <td>{l.leaveType}</td>
-                    <td>
-                      {formatDateAU(l.fromDate.slice(0, 10))} {l.fromDate.slice(11, 16)}
-                    </td>
-                    <td>
-                      {formatDateAU(l.toDate.slice(0, 10))} {l.toDate.slice(11, 16)}
-                    </td>
-                    <td className="fx-col-fill">{l.leaveReason}</td>
                   </tr>
-                ))
-              )}
-            </tbody>
-          </table>
-        </div>
+                ) : (
+                  filtered.map((l) => (
+                    <tr
+                      key={l.leaveID}
+                      style={{ cursor: 'pointer' }}
+                      onClick={isTablet ? () => openEditLeave(l) : undefined}
+                      onDoubleClick={() => openEditLeave(l)}
+                    >
+                      <td className="left">
+                        {l.employeeFirstName} {l.employeeLastName}
+                      </td>
+                      <td>{l.employeeRole}</td>
+                      <td>{l.leaveType}</td>
+                      <td>
+                        {formatDateAU(l.fromDate.slice(0, 10))} {l.fromDate.slice(11, 16)}
+                      </td>
+                      <td>
+                        {formatDateAU(l.toDate.slice(0, 10))} {l.toDate.slice(11, 16)}
+                      </td>
+                      <td className="fx-col-fill">{l.leaveReason}</td>
+                    </tr>
+                  ))
+                )}
+              </tbody>
+            </table>
+          </div>
+        )}
       </div>
 
       <button
@@ -258,7 +315,7 @@ export function LeaveManagementPage() {
           </div>
         </div>
 
-        <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) minmax(0, 1fr)', gap: 10 }}>
+        <div className="fx-drawer-grid-2">
           <MfxDatePicker
             label="Start Date"
             value={form.startDate}
@@ -271,7 +328,7 @@ export function LeaveManagementPage() {
           />
         </div>
 
-        <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) minmax(0, 1fr)', gap: 10 }}>
+        <div className="fx-drawer-grid-2">
           <MfxDatePicker
             label="End Date"
             value={form.endDate}

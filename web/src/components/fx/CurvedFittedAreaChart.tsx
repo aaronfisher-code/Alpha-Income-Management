@@ -139,19 +139,10 @@ export function GraphTile({
   }, [data, sortDir]);
 
   return (
-    <div className="fx-tile" style={{ flex: 1, height: '100%', minHeight: 300 }}>
-      <div
-        style={{
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          minHeight: 74,
-          padding: '0 10px',
-          gap: 10,
-        }}
-      >
+    <div className="fx-tile fx-graph-tile">
+      <div className="fx-graph-header">
         <div style={{ minWidth: 0 }}>
-          <div style={{ fontSize: 20, fontWeight: 500, color: 'var(--alpha-text)' }}>{title}</div>
+          <div className="fx-graph-title">{title}</div>
           {showYAxis && (
             <>
               <div style={{ fontSize: 13, color: 'var(--alpha-text)', marginTop: 2 }}>{target1Text}</div>
@@ -161,7 +152,7 @@ export function GraphTile({
         </div>
 
         <div style={{ display: 'flex', alignItems: 'center', gap: 14, flexShrink: 0 }}>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 3, fontSize: 13, color: 'var(--alpha-text)' }}>
+          <div className="fx-graph-legend">
             <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
               <span style={{ width: 13, height: 13, borderRadius: '50%', background: '#0F60FF', display: 'inline-block' }} />
               <span>Actual</span>

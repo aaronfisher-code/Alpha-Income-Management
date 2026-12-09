@@ -18,6 +18,7 @@ export function TimePickerInput({ label, value, onChange, disabled }: TimePicker
   const [text, setText] = useState(`${parts.time} ${parts.ampm}`);
   const [open, setOpen] = useState(false);
   const [alignRight, setAlignRight] = useState(false);
+  const [shiftX, setShiftX] = useState(0);
   const [openUp, setOpenUp] = useState(false);
   const [hour, setHour] = useState(parts.time.split(':')[0]);
   const [minute, setMinute] = useState(parts.time.split(':')[1]);
@@ -31,9 +32,16 @@ export function TimePickerInput({ label, value, onChange, disabled }: TimePicker
         const rect = wrapRef.current.getBoundingClientRect();
         const containerRight =
           wrapRef.current.closest('.fx-drawer')?.getBoundingClientRect().right ?? window.innerWidth;
-        const popW = 196;
+        const popW = Math.min(196, window.innerWidth - 24);
         const popH = 84;
-        setAlignRight(rect.left + popW > containerRight - 18 && rect.right - popW >= 12);
+        const shouldAlignRight = rect.left + popW > containerRight - 18 && rect.right - popW >= 12;
+        setAlignRight(shouldAlignRight);
+        if (!shouldAlignRight && rect.left + popW > window.innerWidth - 12) {
+          const clampedLeft = Math.max(12, window.innerWidth - 12 - popW);
+          setShiftX(clampedLeft - rect.left);
+        } else {
+          setShiftX(0);
+        }
         setOpenUp(rect.bottom + popH > window.innerHeight - 12 && rect.top > popH + 12);
       }
       return next;
@@ -104,8 +112,9 @@ export function TimePickerInput({ label, value, onChange, disabled }: TimePicker
         <div
           className="fx-popover fx-time-picker"
           style={{
+            maxWidth: 'calc(100vw - 24px)',
             ...(openUp ? { bottom: 'calc(100% + 6px)', top: 'auto' } : { top: 'calc(100% + 6px)', bottom: 'auto' }),
-            ...(alignRight ? { right: 0, left: 'auto' } : { left: 0, right: 'auto' }),
+            ...(alignRight ? { right: 0, left: 'auto' } : { left: shiftX, right: 'auto' }),
           }}
         >
           <input

@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import * as pdfjsLib from 'pdfjs-dist';
 import pdfWorkerUrl from 'pdfjs-dist/build/pdf.worker.min.mjs?url';
 import type { PdfEvidenceField, PdfEvidenceLocation } from '../../types/domain';
+import { useIsCompact } from './useViewport';
 
 pdfjsLib.GlobalWorkerOptions.workerSrc = pdfWorkerUrl;
 
@@ -30,6 +31,7 @@ export function PdfEvidenceViewer({
   evidence,
   topRightToggle,
 }: PdfEvidenceViewerProps) {
+  const isCompact = useIsCompact();
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
   const [pdfDoc, setPdfDoc] = useState<pdfjsLib.PDFDocumentProxy | null>(null);
@@ -37,8 +39,19 @@ export function PdfEvidenceViewer({
   const [numPages, setNumPages] = useState(1);
   const [zoom, setZoom] = useState(1.0);
   const [quarterTurns, setQuarterTurns] = useState(0);
+  const [containerWidth, setContainerWidth] = useState(0);
   const [canvasSize, setCanvasSize] = useState({ width: 595, height: 842 });
   const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    const el = scrollRef.current;
+    if (!el || typeof ResizeObserver === 'undefined') return;
+    const measure = () => setContainerWidth(Math.round(el.clientWidth));
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
 
   useEffect(() => {
     let cancelled = false;
@@ -76,7 +89,13 @@ export function PdfEvidenceViewer({
       .getPage(pageNum)
       .then((page) => {
         if (cancelled) return;
-        const viewport = page.getViewport({ scale: zoom * 1.35, rotation: (quarterTurns % 4) * 90 });
+        const rotDeg = (quarterTurns % 4) * 90;
+        const naturalViewport = page.getViewport({ scale: 1, rotation: rotDeg });
+        const baseScale =
+          isCompact && containerWidth > 0
+            ? Math.min(1.35, Math.max(0.32, (containerWidth - 16) / naturalViewport.width))
+            : 1.35;
+        const viewport = page.getViewport({ scale: zoom * baseScale, rotation: rotDeg });
         const canvas = canvasRef.current!;
         const ctx = canvas.getContext('2d');
         if (!ctx) return;
@@ -91,7 +110,7 @@ export function PdfEvidenceViewer({
     return () => {
       cancelled = true;
     };
-  }, [pdfDoc, pageNum, zoom, quarterTurns]);
+  }, [pdfDoc, pageNum, zoom, quarterTurns, isCompact, containerWidth]);
 
   // Transform top-left PDF points into rotated canvas pixel coordinates
   const transformBox = (loc: PdfEvidenceLocation) => {
@@ -131,45 +150,108 @@ export function PdfEvidenceViewer({
   return (
     <div style={{ display: 'flex', flexDirection: 'column', height: '100%', background: '#f8f8fb', borderRadius: 8, overflow: 'hidden', border: '1px solid #e2e1e7' }}>
       {/* Preview Toolbar */}
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '10px 14px', background: '#ffffff', borderBottom: '1px solid #e2e1e7', gap: 10, flexWrap: 'wrap' }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
+      <div
+        style={{
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          padding: isCompact ? '7px 10px' : '10px 14px',
+          background: '#ffffff',
+          borderBottom: '1px solid #e2e1e7',
+          gap: isCompact ? 6 : 10,
+          flexWrap: 'wrap',
+        }}
+      >
+        <div style={{ display: 'flex', alignItems: 'center', gap: isCompact ? 8 : 12, flexWrap: 'wrap' }}>
           {(Object.keys(FIELD_COLORS) as PdfEvidenceField[]).map((f) => (
-            <span key={f} style={{ display: 'inline-flex', alignItems: 'center', gap: 5, fontSize: 12, color: 'var(--alpha-text-dark)' }}>
-              <span style={{ width: 10, height: 10, borderRadius: 2, background: FIELD_COLORS[f], display: 'inline-block' }} />
+            <span
+              key={f}
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: 4,
+                fontSize: isCompact ? 11 : 12,
+                color: 'var(--alpha-text-dark)',
+              }}
+            >
+              <span
+                style={{
+                  width: isCompact ? 8 : 10,
+                  height: isCompact ? 8 : 10,
+                  borderRadius: 2,
+                  background: FIELD_COLORS[f],
+                  display: 'inline-block',
+                }}
+              />
               {f.charAt(0) + f.slice(1).toLowerCase()}
             </span>
           ))}
         </div>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 5, flexWrap: 'wrap' }}>
           {topRightToggle}
-          <button type="button" className="mfx-btn mfx-btn-outline" style={{ height: 30, padding: '0 10px' }} onClick={() => setZoom((z) => Math.max(0.2, Number((z / 1.2).toFixed(2))))}>
+          <button
+            type="button"
+            className="mfx-btn mfx-btn-outline"
+            style={{ height: isCompact ? 28 : 30, padding: isCompact ? '0 8px' : '0 10px' }}
+            aria-label="Zoom out"
+            onClick={() => setZoom((z) => Math.max(0.5, Number((z / 1.2).toFixed(2))))}
+          >
             &minus;
           </button>
-          <span style={{ fontSize: 12, minWidth: 42, textAlign: 'center' }}>{Math.round(zoom * 100)}%</span>
-          <button type="button" className="mfx-btn mfx-btn-outline" style={{ height: 30, padding: '0 10px' }} onClick={() => setZoom((z) => Math.min(2.0, Number((z * 1.2).toFixed(2))))}>
+          <span style={{ fontSize: 11.5, minWidth: 38, textAlign: 'center', fontVariantNumeric: 'tabular-nums' }}>
+            {Math.round(zoom * 100)}%
+          </span>
+          <button
+            type="button"
+            className="mfx-btn mfx-btn-outline"
+            style={{ height: isCompact ? 28 : 30, padding: isCompact ? '0 8px' : '0 10px' }}
+            aria-label="Zoom in"
+            onClick={() => setZoom((z) => Math.min(2.5, Number((z * 1.2).toFixed(2))))}
+          >
             +
           </button>
-          <button type="button" className="mfx-btn mfx-btn-outline" style={{ height: 30, padding: '0 10px' }} title="Rotate 90°" onClick={() => setQuarterTurns((r) => (r + 1) % 4)}>
+          <button
+            type="button"
+            className="mfx-btn mfx-btn-outline"
+            style={{ height: isCompact ? 28 : 30, padding: isCompact ? '0 8px' : '0 10px' }}
+            title="Rotate 90°"
+            aria-label="Rotate 90 degrees"
+            onClick={() => setQuarterTurns((r) => (r + 1) % 4)}
+          >
             &#8635;
           </button>
         </div>
       </div>
 
-      {/* Scrollable PDF canvas + evidence overlays */}
+      {/* Scrollable PDF canvas + evidence overlays (margin: 0 auto prevents left clipping on zoom) */}
       <div
         ref={scrollRef}
-        style={{ flex: 1, overflow: 'auto', background: '#d9d9de', display: 'flex', justifyContent: 'center', alignItems: 'flex-start', padding: 16 }}
+        style={{
+          flex: 1,
+          overflow: 'auto',
+          WebkitOverflowScrolling: 'touch',
+          background: '#d9d9de',
+          padding: isCompact ? 8 : 16,
+        }}
       >
         {loading ? (
-          <div style={{ marginTop: 60, display: 'flex', alignItems: 'center', gap: 10, color: 'var(--alpha-text-dark)' }}>
+          <div style={{ marginTop: 48, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 10, color: 'var(--alpha-text-dark)' }}>
             <span className="mfx-spinner" /> Loading PDF preview...
           </div>
         ) : error ? (
-          <div style={{ marginTop: 60, color: '#a61b29', fontSize: 13 }}>{error}</div>
+          <div style={{ marginTop: 48, textAlign: 'center', color: '#a61b29', fontSize: 13 }}>{error}</div>
         ) : !pdfBuffer ? (
-          <div style={{ marginTop: 60, color: 'var(--alpha-text)', fontSize: 13 }}>No linked PDF available for this document.</div>
+          <div style={{ marginTop: 48, textAlign: 'center', color: 'var(--alpha-text)', fontSize: 13 }}>No linked PDF available for this document.</div>
         ) : (
-          <div style={{ position: 'relative', boxShadow: '0 4px 16px rgba(0,0,0,0.25)', background: '#ffffff' }}>
+          <div
+            style={{
+              position: 'relative',
+              width: 'fit-content',
+              margin: '0 auto',
+              boxShadow: '0 4px 16px rgba(0,0,0,0.22)',
+              background: '#ffffff',
+            }}
+          >
             <canvas ref={canvasRef} style={{ display: 'block' }} />
             <div style={{ position: 'absolute', inset: 0, pointerEvents: 'none' }}>
               {pageBoxes.map(([field, loc]) => {
@@ -198,23 +280,33 @@ export function PdfEvidenceViewer({
       </div>
 
       {/* Page Footer */}
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 12, padding: '8px 14px', background: '#ffffff', borderTop: '1px solid #e2e1e7' }}>
+      <div
+        style={{
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          gap: 10,
+          padding: isCompact ? '6px 10px' : '8px 14px',
+          background: '#ffffff',
+          borderTop: '1px solid #e2e1e7',
+        }}
+      >
         <button
           type="button"
           className="mfx-btn mfx-btn-outline"
-          style={{ height: 30, padding: '0 12px' }}
+          style={{ height: isCompact ? 28 : 30, padding: '0 10px', fontSize: isCompact ? 12 : 13 }}
           disabled={pageNum <= 1}
           onClick={() => setPageNum((p) => Math.max(1, p - 1))}
         >
           Previous
         </button>
-        <span style={{ fontSize: 12.5, color: 'var(--alpha-text-dark)' }}>
+        <span style={{ fontSize: 12, color: 'var(--alpha-text-dark)', fontVariantNumeric: 'tabular-nums' }}>
           Page {pageNum} of {numPages}
         </span>
         <button
           type="button"
           className="mfx-btn mfx-btn-outline"
-          style={{ height: 30, padding: '0 12px' }}
+          style={{ height: isCompact ? 28 : 30, padding: '0 10px', fontSize: isCompact ? 12 : 13 }}
           disabled={pageNum >= numPages}
           onClick={() => setPageNum((p) => Math.min(numPages, p + 1))}
         >

@@ -102,7 +102,7 @@ export function MyPasskeysModal({ open, onClose }: { open: boolean; onClose: () 
 
   return (
     <div className="fx-dialog-backdrop" role="dialog" aria-modal="true" aria-label="My Passkeys">
-      <div className="fx-dialog-box" style={{ width: 520, maxWidth: '94vw' }}>
+      <div className="fx-dialog-box" style={{ width: 'min(520px, 100%)' }}>
         <div className="fx-dialog-header">
           <h3>My Passkeys</h3>
           <button type="button" className="mfx-btn-subtle" onClick={onClose} aria-label="Close">
@@ -127,7 +127,7 @@ export function MyPasskeysModal({ open, onClose }: { open: boolean; onClose: () 
             </div>
           )}
 
-          <form onSubmit={handleAddPasskey} style={{ display: 'flex', gap: 8 }}>
+          <form onSubmit={handleAddPasskey} style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
             <input
               type="text"
               placeholder="New device name (e.g. Owner iPhone)"
@@ -135,7 +135,8 @@ export function MyPasskeysModal({ open, onClose }: { open: boolean; onClose: () 
               onChange={(e) => setDeviceName(e.target.value)}
               disabled={adding}
               style={{
-                flex: 1,
+                flex: '1 1 180px',
+                minWidth: 0,
                 border: '1px solid var(--alpha-border)',
                 borderRadius: 5,
                 padding: '8px 10px',
@@ -170,14 +171,15 @@ export function MyPasskeysModal({ open, onClose }: { open: boolean; onClose: () 
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'space-between',
+                    flexWrap: 'wrap',
                     gap: 10,
                     padding: '10px 12px',
                     borderRadius: 6,
                     border: '1px solid #e4e4ec',
                   }}
                 >
-                  <div>
-                    <div style={{ fontWeight: 600, fontSize: 13.5, color: '#374151' }}>{pk.deviceName}</div>
+                  <div style={{ minWidth: 0, flex: '1 1 180px' }}>
+                    <div style={{ fontWeight: 600, fontSize: 13.5, color: '#374151', wordBreak: 'break-word' }}>{pk.deviceName}</div>
                     <div style={{ fontSize: 12, color: '#6e6b7b' }}>
                       Added {formatDateTime(pk.createdAt)} &middot; Last used {formatDateTime(pk.lastUsedAt)}
                     </div>
@@ -274,7 +276,7 @@ export function ShopFallbackModal({ open, onClose }: { open: boolean; onClose: (
 
   return (
     <div className="fx-dialog-backdrop" role="dialog" aria-modal="true" aria-label="Temporary Shop PC Override">
-      <div className="fx-dialog-box" style={{ width: 560, maxWidth: '94vw' }}>
+      <div className="fx-dialog-box" style={{ width: 'min(560px, 100%)' }}>
         <div className="fx-dialog-header">
           <h3>Temporary Shop PC Override (Remote Triage)</h3>
           <button type="button" className="mfx-btn-subtle" onClick={onClose} aria-label="Close">
@@ -287,14 +289,15 @@ export function ShopFallbackModal({ open, onClose }: { open: boolean; onClose: (
             home. Opening the link on that shop PC unlocks password login for the chosen duration.
           </div>
 
-          <form onSubmit={handleCreate} style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+          <form onSubmit={handleCreate} style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
             <input
               type="text"
               value={label}
               onChange={(e) => setLabel(e.target.value)}
               placeholder="Label (e.g. Counter PC 2)"
               style={{
-                flex: 1,
+                flex: '1 1 180px',
+                minWidth: 0,
                 border: '1px solid var(--alpha-border)',
                 borderRadius: 5,
                 padding: '8px 10px',
@@ -337,13 +340,14 @@ export function ShopFallbackModal({ open, onClose }: { open: boolean; onClose: (
               <div style={{ fontSize: 12.5, fontWeight: 600, color: '#1B7A43' }}>
                 Shop authorization link created (expires {formatDateTime(created.expiresAt)}):
               </div>
-              <div style={{ display: 'flex', gap: 8 }}>
+              <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
                 <input
                   readOnly
                   value={fallbackUrl}
                   data-testid="shop-fallback-url"
                   style={{
-                    flex: 1,
+                    flex: '1 1 180px',
+                    minWidth: 0,
                     fontSize: 12,
                     padding: '6px 8px',
                     borderRadius: 4,
@@ -382,14 +386,15 @@ export function ShopFallbackModal({ open, onClose }: { open: boolean; onClose: (
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'space-between',
+                    flexWrap: 'wrap',
                     gap: 10,
                     padding: '9px 12px',
                     borderRadius: 6,
                     border: '1px solid #e4e4ec',
                   }}
                 >
-                  <div>
-                    <div style={{ fontWeight: 600, fontSize: 13, color: '#374151' }}>{fb.label}</div>
+                  <div style={{ minWidth: 0, flex: '1 1 180px' }}>
+                    <div style={{ fontWeight: 600, fontSize: 13, color: '#374151', wordBreak: 'break-word' }}>{fb.label}</div>
                     <div style={{ fontSize: 12, color: '#6e6b7b' }}>
                       Expires {formatDateTime(fb.expiresAt)}
                     </div>
@@ -562,6 +567,8 @@ export function UserPasskeyAdminSection({
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'space-between',
+                    flexWrap: 'wrap',
+                    gap: 8,
                     background: '#ffffff',
                     border: '1px solid #e4e4ec',
                     borderRadius: 5,
@@ -569,8 +576,8 @@ export function UserPasskeyAdminSection({
                     fontSize: 12,
                   }}
                 >
-                  <div>
-                    <div style={{ fontWeight: 600, color: '#374151' }}>{pk.deviceName}</div>
+                  <div style={{ minWidth: 0, flex: '1 1 160px' }}>
+                    <div style={{ fontWeight: 600, color: '#374151', wordBreak: 'break-word' }}>{pk.deviceName}</div>
                     <div style={{ color: '#6e6b7b', fontSize: 11 }}>
                       Last used: {formatDateTime(pk.lastUsedAt)}
                     </div>
@@ -593,14 +600,15 @@ export function UserPasskeyAdminSection({
             </div>
           )}
 
-          <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
+          <div style={{ display: 'flex', gap: 6, alignItems: 'center', flexWrap: 'wrap' }}>
             <input
               type="text"
               value={deviceLabel}
               onChange={(e) => setDeviceLabel(e.target.value)}
               placeholder="Device label"
               style={{
-                flex: 1,
+                flex: '1 1 140px',
+                minWidth: 0,
                 border: '1px solid var(--alpha-border)',
                 borderRadius: 5,
                 padding: '6px 8px',
@@ -653,13 +661,14 @@ export function UserPasskeyAdminSection({
               <div style={{ fontSize: 11.5, fontWeight: 600, color: '#1B7A43' }}>
                 Send this one-time link to enroll {createdInvite.displayName}:
               </div>
-              <div style={{ display: 'flex', gap: 6 }}>
+              <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
                 <input
                   readOnly
                   value={inviteUrl}
                   data-testid="passkey-invite-url"
                   style={{
-                    flex: 1,
+                    flex: '1 1 140px',
+                    minWidth: 0,
                     fontSize: 11.5,
                     padding: '5px 7px',
                     borderRadius: 4,

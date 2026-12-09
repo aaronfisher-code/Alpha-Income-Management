@@ -27,9 +27,9 @@ export function GaugeTile({
   const dashOffset = circumference * (1 - ratio);
 
   return (
-    <div className="fx-tile" style={{ flex: 1, height: '100%', minHeight: 280, alignItems: 'center' }}>
+    <div className="fx-tile fx-gauge-tile">
       <div style={{ textAlign: 'center', paddingTop: 10, flexShrink: 0 }}>
-        <div style={{ fontSize: 20, fontWeight: 500, color: 'var(--alpha-text)' }}>{title}</div>
+        <div className="fx-graph-title">{title}</div>
         <div style={{ fontSize: 13, color: 'var(--alpha-text)', marginTop: 2 }}>{subtitle}</div>
       </div>
 
@@ -47,7 +47,6 @@ export function GaugeTile({
         <svg
           viewBox="0 0 200 200"
           preserveAspectRatio="xMidYMid meet"
-          style={{ width: '100%', height: '100%', maxWidth: 380, maxHeight: 380 }}
         >
           {/* Full #F3F2F7 track ring matching Medusa SLIM skin */}
           <circle

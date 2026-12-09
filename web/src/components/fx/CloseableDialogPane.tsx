@@ -132,7 +132,7 @@ export function DialogPaneProvider({ children }: { children: React.ReactNode }) 
         >
           <div
             className={`fx-dialog-box${dlg.maximized ? ' maximized' : ''}`}
-            style={dlg.width && !dlg.maximized ? { width: dlg.width } : undefined}
+            style={dlg.width && !dlg.maximized ? { width: `min(${dlg.width}px, 100%)` } : undefined}
           >
             {dlg.kind === 'blank' ? (
               <>

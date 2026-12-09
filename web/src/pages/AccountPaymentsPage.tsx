@@ -12,6 +12,7 @@ import { ActionableFilterComboBox } from '../components/fx/ActionableFilterCombo
 import { MfxDatePicker } from '../components/fx/MfxDatePicker';
 import { useDialogPane } from '../components/fx/CloseableDialogPane';
 import { FxIcon } from '../components/fx/Icons';
+import { useIsCompact, useViewportTier } from '../components/fx/useViewport';
 import type { AccountPayment, AccountPaymentContact } from '../types/domain';
 
 const TAX_RATES = [
@@ -30,6 +31,10 @@ const TAX_RATES = [
 export function AccountPaymentsPage() {
   const { user, currentStore, currentDate, setCurrentDate } = useAuth();
   const dialogPane = useDialogPane();
+  const tier = useViewportTier();
+  const isDesktop = tier === 'desktop';
+  const isTablet = tier === 'tablet';
+  const isMobile = tier === 'mobile';
   const yearMonth = currentDate.slice(0, 7);
   const canEdit = hasPermission(user, PERMISSIONS.ACCOUNT_PAYMENTS_EDIT);
   const canExport = hasPermission(user, PERMISSIONS.ACCOUNT_PAYMENTS_EXPORT);
@@ -136,7 +141,7 @@ export function AccountPaymentsPage() {
         const [code, setCode] = useState(accountCode);
         const [busy, setBusy] = useState(false);
         return (
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 18, paddingTop: 14, width: 340 }}>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 18, paddingTop: 14, width: 'min(340px, 100%)' }}>
             <div className="mfx-field">
               <label className="mfx-field-label">Contact Name</label>
               <div className="mfx-input-wrap">
@@ -192,6 +197,7 @@ export function AccountPaymentsPage() {
     const storeId = currentStore.storeID;
     dialogPane.showBlank((close) => {
       function ManageContactsBody() {
+        const compact = useIsCompact();
         const [list, setList] = useState<AccountPaymentContact[]>(contacts);
         const [editingId, setEditingId] = useState<number | null>(null);
         const [draftName, setDraftName] = useState('');
@@ -203,9 +209,27 @@ export function AccountPaymentsPage() {
           setContacts(fresh);
         };
 
+        const startEdit = (c: AccountPaymentContact) => {
+          setEditingId(c.contactID);
+          setDraftName(c.contactName);
+          setDraftCode(c.accountCode || '200');
+        };
+
+        const saveEdit = async (c: AccountPaymentContact) => {
+          await accountPaymentContactApi.update({
+            ...c,
+            contactName: draftName.trim() || c.contactName,
+            accountCode: draftCode.trim() || '200',
+          });
+          setEditingId(null);
+          await refresh();
+        };
+
         return (
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 12, width: 420, paddingTop: 12 }}>
-            <div style={{ fontSize: 13, color: 'var(--alpha-text)' }}>Double-click to edit a contact</div>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 12, width: 'min(420px, 100%)', paddingTop: 12 }}>
+            <div style={{ fontSize: 13, color: 'var(--alpha-text)' }}>
+              {compact ? 'Tap a contact or Edit to update' : 'Double-click to edit a contact'}
+            </div>
             <div className="fx-table-wrap" style={{ maxHeight: 320 }}>
               <table className="fx-table fx-table-fill">
                 <thead>
@@ -216,73 +240,95 @@ export function AccountPaymentsPage() {
                   </tr>
                 </thead>
                 <tbody>
-                  {list.map((c) => (
-                    <tr
-                      key={c.contactID}
-                      onDoubleClick={() => {
-                        setEditingId(c.contactID);
-                        setDraftName(c.contactName);
-                        setDraftCode(c.accountCode || '200');
-                      }}
-                    >
-                      <td className="fx-col-fill">
-                        {editingId === c.contactID ? (
-                          <input
-                            autoFocus
-                            value={draftName}
-                            onChange={(e) => setDraftName(e.target.value)}
-                            onKeyDown={async (e) => {
-                              if (e.key === 'Enter') {
-                                await accountPaymentContactApi.update({
-                                  ...c,
-                                  contactName: draftName.trim() || c.contactName,
-                                  accountCode: draftCode.trim() || '200',
-                                });
-                                setEditingId(null);
+                  {list.map((c) => {
+                    const isRowEditing = editingId === c.contactID;
+                    return (
+                      <tr
+                        key={c.contactID}
+                        onClick={
+                          compact && !isRowEditing
+                            ? () => startEdit(c)
+                            : undefined
+                        }
+                        onDoubleClick={() => startEdit(c)}
+                      >
+                        <td className="fx-col-fill">
+                          {isRowEditing ? (
+                            <input
+                              autoFocus
+                              value={draftName}
+                              onClick={(e) => e.stopPropagation()}
+                              onChange={(e) => setDraftName(e.target.value)}
+                              onKeyDown={async (e) => {
+                                if (e.key === 'Enter') await saveEdit(c);
+                              }}
+                              style={{ width: '100%', padding: '2px 4px' }}
+                            />
+                          ) : (
+                            c.contactName
+                          )}
+                        </td>
+                        <td>
+                          {isRowEditing ? (
+                            <input
+                              value={draftCode}
+                              onClick={(e) => e.stopPropagation()}
+                              onChange={(e) => setDraftCode(e.target.value)}
+                              onKeyDown={async (e) => {
+                                if (e.key === 'Enter') await saveEdit(c);
+                              }}
+                              style={{ width: 64, padding: '2px 4px' }}
+                            />
+                          ) : (
+                            c.accountCode || '200'
+                          )}
+                        </td>
+                        <td>
+                          <div style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+                            {isRowEditing ? (
+                              <button
+                                type="button"
+                                className="mfx-btn mfx-btn-primary"
+                                style={{ height: compact ? 30 : 24, padding: '0 8px', fontSize: 11 }}
+                                onClick={async (e) => {
+                                  e.stopPropagation();
+                                  await saveEdit(c);
+                                }}
+                              >
+                                Save
+                              </button>
+                            ) : (
+                              compact && (
+                                <button
+                                  type="button"
+                                  className="mfx-btn mfx-btn-outline"
+                                  style={{ height: 30, padding: '0 8px', fontSize: 11 }}
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    startEdit(c);
+                                  }}
+                                >
+                                  Edit
+                                </button>
+                              )
+                            )}
+                            <button
+                              type="button"
+                              className="mfx-btn mfx-btn-danger"
+                              style={{ height: compact ? 30 : 24, padding: '0 8px', fontSize: 11 }}
+                              onClick={async (e) => {
+                                e.stopPropagation();
+                                await accountPaymentContactApi.delete(c.contactID);
                                 await refresh();
-                              }
-                            }}
-                            style={{ width: '100%', padding: '2px 4px' }}
-                          />
-                        ) : (
-                          c.contactName
-                        )}
-                      </td>
-                      <td>
-                        {editingId === c.contactID ? (
-                          <input
-                            value={draftCode}
-                            onChange={(e) => setDraftCode(e.target.value)}
-                            onBlur={async () => {
-                              await accountPaymentContactApi.update({
-                                ...c,
-                                contactName: draftName.trim() || c.contactName,
-                                accountCode: draftCode.trim() || '200',
-                              });
-                              setEditingId(null);
-                              await refresh();
-                            }}
-                            style={{ width: 64, padding: '2px 4px' }}
-                          />
-                        ) : (
-                          c.accountCode || '200'
-                        )}
-                      </td>
-                      <td>
-                        <button
-                          type="button"
-                          className="mfx-btn mfx-btn-danger"
-                          style={{ height: 24, padding: '0 8px', fontSize: 11 }}
-                          onClick={async () => {
-                            await accountPaymentContactApi.delete(c.contactID);
-                            await refresh();
-                          }}
-                        >
-                          X
-                        </button>
-                      </td>
-                    </tr>
-                  ))}
+                              }}
+                            >
+                              X
+                            </button>
+                          </div>
+                        </td>
+                      </tr>
+                    );
+                  })}
                 </tbody>
               </table>
             </div>
@@ -400,7 +446,7 @@ export function AccountPaymentsPage() {
   };
 
   return (
-    <div className="fx-page" style={{ overflow: 'hidden' }}>
+    <div className="fx-page fx-page-stack-compact">
       <MonthYearSelector
         yearMonth={yearMonth}
         onChange={(ym) => setCurrentDate(`${ym}-01`)}
@@ -416,14 +462,38 @@ export function AccountPaymentsPage() {
         }
       />
 
-      <div style={{ flex: 1, display: 'flex', gap: 18, minHeight: 0, overflow: 'hidden' }}>
-        {/* Left column (300px): Totals card + All Suppliers card matching 06-account-payments.png */}
-        <div style={{ width: 300, flexShrink: 0, display: 'flex', flexDirection: 'column', gap: 18, minHeight: 0 }}>
-          <div className="fx-card" style={{ flex: 1, overflow: 'hidden' }}>
-            <h2 className="fx-table-header" style={{ padding: '14px 16px 10px 16px' }}>
-              Totals:
-            </h2>
-            <div className="fx-table-wrap flush">
+      <div className="fx-split-payments">
+        {/* Left column (300px on desktop): Totals card + All Suppliers card matching 06-account-payments.png */}
+        <div className="fx-split-payments-left">
+          <div className="fx-card" style={{ flex: isDesktop ? 1 : '0 0 auto', overflow: 'hidden' }}>
+            {isMobile ? (
+                <div
+                  style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    flexWrap: 'wrap',
+                    gap: 6,
+                    padding: '9px 12px 7px 12px',
+                  }}
+                >
+                  <h2 className="fx-table-header" style={{ fontSize: 15 }}>Totals:</h2>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 13 }}>
+                    <span style={{ color: 'var(--alpha-text)' }}>All Suppliers:</span>
+                    <span style={{ fontWeight: 600, color: 'var(--alpha-text-dark)' }}>
+                      {formatCurrency(grandTotal)}
+                    </span>
+                  </div>
+                </div>
+            ) : (
+              <h2 className="fx-table-header" style={{ padding: '14px 16px 10px 16px' }}>
+                Totals:
+              </h2>
+            )}
+            <div
+              className="fx-table-wrap flush"
+              style={isTablet ? { maxHeight: 210 } : isMobile ? { maxHeight: 190 } : undefined}
+            >
               <table className="fx-table fx-table-fill fx-table-mfx">
                 <thead>
                   <tr>
@@ -451,69 +521,123 @@ export function AccountPaymentsPage() {
             </div>
           </div>
 
-          <div
-            className="fx-card"
-            style={{
-              height: 52,
-              padding: '0 16px',
-              flexDirection: 'row',
-              alignItems: 'center',
-              justifyContent: 'space-between',
-              flexShrink: 0,
-            }}
-          >
-            <span style={{ fontSize: 14, color: 'var(--alpha-text-dark)' }}>All Suppliers:</span>
-            <span style={{ fontSize: 15, fontWeight: 600, color: 'var(--alpha-text-dark)' }}>
-              {formatCurrency(grandTotal)}
-            </span>
-          </div>
+          {!isMobile && (
+            <div
+              className="fx-card"
+              style={{
+                height: 52,
+                padding: '0 16px',
+                flexDirection: 'row',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                flexShrink: 0,
+              }}
+            >
+              <span style={{ fontSize: 14, color: 'var(--alpha-text-dark)' }}>All Suppliers:</span>
+              <span style={{ fontSize: 15, fontWeight: 600, color: 'var(--alpha-text-dark)' }}>
+                {formatCurrency(grandTotal)}
+              </span>
+            </div>
+          )}
         </div>
 
         {/* Right column: Payments List card */}
-        <div className="fx-card" style={{ flex: 1, overflow: 'hidden' }}>
-          <h2 className="fx-table-header" style={{ padding: '14px 18px 10px 18px' }}>
-            Payments List:
-          </h2>
-          <div className="fx-table-wrap flush">
-            <table className="fx-table fx-table-fill">
-              <thead>
-                <tr>
-                  <th>CONTACT NAME</th>
-                  <th>INVOICE NUMBER</th>
-                  <th>INVOICE DATE</th>
-                  <th>DUE DATE</th>
-                  <th className="fx-col-fill">DESCRIPTION</th>
-                  <th>UNIT AMOUNT</th>
-                  <th>{'ACCOUNT\nADJUSTED?'}</th>
-                </tr>
-              </thead>
-              <tbody>
-                {payments.length === 0 ? (
+        <div className="fx-card fx-split-payments-right">
+          {isDesktop ? (
+            <h2 className="fx-table-header" style={{ padding: '14px 18px 10px 18px' }}>
+              Payments List:
+            </h2>
+          ) : (
+            <div style={{ padding: isMobile ? '9px 12px 7px 12px' : '14px 18px 10px 18px' }}>
+              <h2 className="fx-table-header" style={isMobile ? { fontSize: 15 } : undefined}>
+                Payments List:
+              </h2>
+              {canEdit && <p className="fx-table-subheader">Tap a payment to edit</p>}
+            </div>
+          )}
+
+          {isMobile ? (
+            <div className="fx-pay-mobile-list">
+              {payments.length === 0 ? (
+                <div className="fx-table-empty">No account payments for this month</div>
+              ) : (
+                payments.map((p) => (
+                  <div
+                    key={`${p.storeID}-${p.invoiceNumber}`}
+                    className={`fx-pay-mobile-row${canEdit ? ' interactive' : ''}`}
+                    role={canEdit ? 'button' : undefined}
+                    tabIndex={canEdit ? 0 : undefined}
+                    onClick={() => openEditDrawer(p)}
+                    onKeyDown={(e) => {
+                      if (canEdit && (e.key === 'Enter' || e.key === ' ')) {
+                        e.preventDefault();
+                        openEditDrawer(p);
+                      }
+                    }}
+                  >
+                    <div className="fx-pay-mobile-top">
+                      <span className="fx-pay-mobile-contact">{p.contactName}</span>
+                      <span className="fx-pay-mobile-amount">{formatCurrency(p.unitAmount)}</span>
+                    </div>
+
+                    <div className="fx-pay-mobile-meta">
+                      <span>#{p.invoiceNumber}</span>
+                      <span>
+                        {formatDateAU(p.invDate)} &rarr; {formatDateAU(p.dueDate)}
+                      </span>
+                      <span className={`fx-pay-status-pill${p.accountAdjusted ? ' adjusted' : ''}`}>
+                        {p.accountAdjusted ? 'Adjusted' : 'Not Adjusted'}
+                      </span>
+                    </div>
+
+                    {p.description && <div className="fx-pay-mobile-desc">{p.description}</div>}
+                  </div>
+                ))
+              )}
+            </div>
+          ) : (
+            <div className="fx-table-wrap flush">
+              <table className={`fx-table fx-table-fill${isTablet ? ' fx-table-sticky-first' : ''}`}>
+                <thead>
                   <tr>
-                    <td colSpan={7} className="fx-table-empty">
-                      No account payments for this month
-                    </td>
+                    <th>CONTACT NAME</th>
+                    <th>INVOICE NUMBER</th>
+                    <th>INVOICE DATE</th>
+                    <th>DUE DATE</th>
+                    <th className="fx-col-fill">DESCRIPTION</th>
+                    <th>UNIT AMOUNT</th>
+                    <th>{'ACCOUNT\nADJUSTED?'}</th>
                   </tr>
-                ) : (
-                  payments.map((p) => (
-                    <tr
-                      key={`${p.storeID}-${p.invoiceNumber}`}
-                      style={{ cursor: canEdit ? 'pointer' : 'default' }}
-                      onDoubleClick={() => openEditDrawer(p)}
-                    >
-                      <td>{p.contactName}</td>
-                      <td>{p.invoiceNumber}</td>
-                      <td>{formatDateAU(p.invDate)}</td>
-                      <td>{formatDateAU(p.dueDate)}</td>
-                      <td className="fx-col-fill">{p.description}</td>
-                      <td>{formatCurrency(p.unitAmount)}</td>
-                      <td>{p.accountAdjusted ? 'Yes' : 'No'}</td>
+                </thead>
+                <tbody>
+                  {payments.length === 0 ? (
+                    <tr>
+                      <td colSpan={7} className="fx-table-empty">
+                        No account payments for this month
+                      </td>
                     </tr>
-                  ))
-                )}
-              </tbody>
-            </table>
-          </div>
+                  ) : (
+                    payments.map((p) => (
+                      <tr
+                        key={`${p.storeID}-${p.invoiceNumber}`}
+                        style={{ cursor: canEdit ? 'pointer' : 'default' }}
+                        onClick={isTablet ? () => openEditDrawer(p) : undefined}
+                        onDoubleClick={() => openEditDrawer(p)}
+                      >
+                        <td>{p.contactName}</td>
+                        <td>{p.invoiceNumber}</td>
+                        <td>{formatDateAU(p.invDate)}</td>
+                        <td>{formatDateAU(p.dueDate)}</td>
+                        <td className="fx-col-fill">{p.description}</td>
+                        <td>{formatCurrency(p.unitAmount)}</td>
+                        <td>{p.accountAdjusted ? 'Yes' : 'No'}</td>
+                      </tr>
+                    ))
+                  )}
+                </tbody>
+              </table>
+            </div>
+          )}
         </div>
       </div>
 

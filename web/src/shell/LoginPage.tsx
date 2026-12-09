@@ -112,29 +112,9 @@ export function LoginPage() {
   };
 
   return (
-    <div
-      style={{
-        display: 'flex',
-        width: '100vw',
-        height: '100vh',
-        overflow: 'hidden',
-        background: '#ffffff',
-      }}
-    >
+    <div className="fx-login-shell">
       {/* Left panel: LOGIN BG.jpg + bottom-left Alpha logo */}
-      <div
-        className="login-bg-panel"
-        style={{
-          flex: 1,
-          position: 'relative',
-          backgroundImage: 'url("/images/LOGIN BG.jpg")',
-          backgroundSize: 'cover',
-          backgroundPosition: 'left bottom',
-          display: 'flex',
-          alignItems: 'flex-end',
-          padding: '20px',
-        }}
-      >
+      <div className="login-bg-panel fx-login-brand">
         <div style={{ display: 'inline-flex', alignItems: 'center', gap: 10 }}>
           <img
             src="/images/alpha logo.png"
@@ -155,18 +135,7 @@ export function LoginPage() {
       </div>
 
       {/* Right white panel: maxWidth 639px, padding 0 75px matching LogIn.fxml */}
-      <div
-        style={{
-          width: '100%',
-          maxWidth: 639,
-          background: '#ffffff',
-          display: 'flex',
-          flexDirection: 'column',
-          justifyContent: 'center',
-          padding: '40px 75px',
-          flexShrink: 0,
-        }}
-      >
+      <div className="fx-login-form-pane">
         {!configLoaded ? (
           <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
             <h1 style={{ margin: 0, fontSize: 27, fontWeight: 500, color: '#5e5873' }}>
@@ -278,7 +247,7 @@ export function LoginPage() {
             />
 
             {/* Reserve matching vertical rhythm from LogIn.fxml hidden confirmPassword fields */}
-            <div style={{ minHeight: 74, display: 'flex', flexDirection: 'column' }}>
+            <div className="fx-login-spacer">
               {setupUser && (
                 <>
                   <label

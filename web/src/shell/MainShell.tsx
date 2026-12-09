@@ -4,7 +4,7 @@ import { useAuth } from './AuthContext';
 import { PERMISSIONS, hasPermission } from '../domain/permissions';
 import { ActionableFilterComboBox } from '../components/fx/ActionableFilterComboBox';
 import { FxIcon } from '../components/fx/Icons';
-import { MyPasskeysModal, ShopFallbackModal } from './SecurityDrawers';
+import { MyPasskeysModal } from './SecurityDrawers';
 
 interface NavItem {
   id: string;
@@ -36,16 +36,27 @@ export function MainShell() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [userMenuOpen, setUserMenuOpen] = useState(false);
   const [passkeysModalOpen, setPasskeysModalOpen] = useState(false);
-  const [shopFallbackModalOpen, setShopFallbackModalOpen] = useState(false);
   const [pickerStoreId, setPickerStoreId] = useState<number>(currentStore?.storeID ?? stores[0]?.storeID ?? 0);
   const userMenuRef = useRef<HTMLDivElement>(null);
-  const canManageUsers = hasPermission(user, PERMISSIONS.USERS_EDIT);
 
   useEffect(() => {
     if (pendingStoreSelection && pendingStoreSelection.length > 0) {
       setPickerStoreId(pendingStoreSelection[0].storeID);
     }
   }, [pendingStoreSelection]);
+
+  useEffect(() => {
+    setMobileMenuOpen(false);
+  }, [location.pathname]);
+
+  useEffect(() => {
+    if (!mobileMenuOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setMobileMenuOpen(false);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [mobileMenuOpen]);
 
   useEffect(() => {
     if (!userMenuOpen) return;
@@ -169,41 +180,6 @@ export function MainShell() {
                   >
                     <span>My Passkeys</span>
                   </button>
-                  {canManageUsers && (
-                    <button
-                      type="button"
-                      data-testid="menu-shop-fallback"
-                      onClick={() => {
-                        setUserMenuOpen(false);
-                        setShopFallbackModalOpen(true);
-                      }}
-                      style={{
-                        width: '100%',
-                        display: 'flex',
-                        alignItems: 'center',
-                        gap: 12,
-                        padding: '10px 14px',
-                        border: 'none',
-                        borderRadius: 6,
-                        background: 'transparent',
-                        color: '#6e6b7b',
-                        fontSize: 14.5,
-                        fontWeight: 500,
-                        cursor: 'pointer',
-                        textAlign: 'left',
-                      }}
-                      onMouseEnter={(e) => {
-                        e.currentTarget.style.background = '#E5EEFF';
-                        e.currentTarget.style.color = '#0F60FF';
-                      }}
-                      onMouseLeave={(e) => {
-                        e.currentTarget.style.background = 'transparent';
-                        e.currentTarget.style.color = '#6e6b7b';
-                      }}
-                    >
-                      <span>Shop PC Overrides</span>
-                    </button>
-                  )}
                 </>
               )}
               <button
@@ -302,7 +278,7 @@ export function MainShell() {
       {/* Multi-store ChoiceDialog on initial login (mirrors MainMenuController.java:75-91) */}
       {pendingStoreSelection && pendingStoreSelection.length > 1 && (
         <div className="fx-dialog-backdrop" role="dialog" aria-modal="true">
-          <div className="fx-dialog-box" style={{ width: 420 }}>
+          <div className="fx-dialog-box" style={{ width: 'min(420px, 100%)' }}>
             <div className="fx-dialog-header">
               <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
                 <img src="/images/alpha logo.png" alt="" style={{ width: 22 }} />
@@ -350,9 +326,6 @@ export function MainShell() {
         </div>
       )}
       <MyPasskeysModal open={passkeysModalOpen} onClose={() => setPasskeysModalOpen(false)} />
-      {canManageUsers && (
-        <ShopFallbackModal open={shopFallbackModalOpen} onClose={() => setShopFallbackModalOpen(false)} />
-      )}
     </div>
   );
 }

@@ -22,6 +22,7 @@ import {
 import { MonthYearSelector } from '../components/fx/MonthYearSelector';
 import { useDialogPane } from '../components/fx/CloseableDialogPane';
 import { FxIcon } from '../components/fx/Icons';
+import { useIsCompact } from '../components/fx/useViewport';
 import type {
   BudgetAndExpensesDataPoint,
   EODDataPoint,
@@ -85,6 +86,7 @@ const BAND_CELL_BG: Record<ColDef['band'], string> = {
 export function MonthlySummaryPage() {
   const { user, currentStore, currentDate, setCurrentDate, config } = useAuth();
   const dialogPane = useDialogPane();
+  const isCompact = useIsCompact();
   const yearMonth = currentDate.slice(0, 7);
   const canExport = hasPermission(user, PERMISSIONS.MONTHLY_SUMMARY_EXPORT);
 
@@ -223,7 +225,7 @@ export function MonthlySummaryPage() {
               <button
                 type="button"
                 className="mfx-btn mfx-btn-outline"
-                style={{ width: 156 }}
+                style={isCompact ? { flex: '1 1 140px' } : { width: 156 }}
                 disabled={loading}
                 onClick={() => handleClipboardExport(true)}
               >
@@ -233,7 +235,7 @@ export function MonthlySummaryPage() {
               <button
                 type="button"
                 className="mfx-btn mfx-btn-outline"
-                style={{ width: 156 }}
+                style={isCompact ? { flex: '1 1 140px' } : { width: 156 }}
                 disabled={loading}
                 onClick={() => handleClipboardExport(false)}
               >
@@ -249,7 +251,7 @@ export function MonthlySummaryPage() {
           flex: '0 1 auto' hugs the month's rows on tall viewports (no whitespace void above Totals) and scrolls cleanly on shorter screens. */}
       <div className="fx-card" style={{ flex: '0 1 auto', minHeight: 0, overflow: 'hidden' }}>
         <div style={{ flex: '0 1 auto', minHeight: 0, overflow: 'auto' }}>
-          <table className="fx-table fx-table-center" style={{ width: '100%', minWidth: totalTableWidth, tableLayout: 'fixed' }}>
+          <table className="fx-table fx-table-center fx-table-sticky-first" style={{ width: '100%', minWidth: totalTableWidth, tableLayout: 'fixed' }}>
             <thead>
               <tr>
                 {COLUMNS.map((col, idx) => {
@@ -265,7 +267,7 @@ export function MonthlySummaryPage() {
                         height: 62,
                         fontSize: 11,
                         lineHeight: 1.2,
-                        zIndex: 3,
+                        zIndex: idx === 0 && isCompact ? 5 : 3,
                       }}
                     >
                       {col.label}

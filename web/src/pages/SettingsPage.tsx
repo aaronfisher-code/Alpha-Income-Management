@@ -168,10 +168,10 @@ export function SettingsPage() {
         const selectedFolder = folders.find((f) => f.id === selectedBrowseId) || null;
 
         return (
-          <div style={{ width: 650, maxWidth: '90vw', display: 'flex', flexDirection: 'column', gap: 12, paddingTop: 10 }}>
+          <div style={{ width: 'min(650px, 100%)', display: 'flex', flexDirection: 'column', gap: 12, paddingTop: 10 }}>
             <h3 style={{ margin: 0, fontSize: 17, color: '#283046' }}>Google Drive watched folders</h3>
 
-            <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
               <button
                 type="button"
                 className="mfx-btn mfx-btn-outline"
@@ -225,7 +225,7 @@ export function SettingsPage() {
               <select
                 value={watchKind}
                 onChange={(e) => setWatchKind(e.target.value as FolderKind)}
-                style={{ height: 36, borderRadius: 5, border: '1px solid var(--alpha-border)', padding: '0 10px' }}
+                style={{ height: 36, maxWidth: '100%', borderRadius: 5, border: '1px solid var(--alpha-border)', padding: '0 10px' }}
               >
                 <option value="INVOICE">MARKED_OFF invoice folder</option>
                 <option value="STATEMENT">Statement folder</option>
@@ -255,15 +255,13 @@ export function SettingsPage() {
                 draftWatched.map((w, idx) => (
                   <div
                     key={`${w.folderId}-${w.kind}`}
+                    className="fx-settings-list-row"
                     onClick={() => setSelectedWatchedIdx(idx)}
                     style={{
                       padding: '8px 12px',
                       cursor: 'pointer',
                       fontSize: 13,
                       background: selectedWatchedIdx === idx ? '#e5eeff' : 'transparent',
-                      borderBottom: '1px solid #f0f0f5',
-                      display: 'flex',
-                      justifyContent: 'space-between',
                     }}
                   >
                     <span>{w.folderName}</span>
@@ -275,7 +273,7 @@ export function SettingsPage() {
               )}
             </div>
 
-            <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+            <div className="fx-settings-modal-footer">
               <button
                 type="button"
                 className="mfx-btn mfx-btn-danger-outline"
@@ -288,7 +286,7 @@ export function SettingsPage() {
               >
                 Remove selected
               </button>
-              <div style={{ display: 'flex', gap: 10 }}>
+              <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
                 <button type="button" className="mfx-btn mfx-btn-outline" onClick={close}>
                   Cancel
                 </button>
@@ -341,10 +339,10 @@ export function SettingsPage() {
   };
 
   return (
-    <div style={{ flex: 1, background: '#f4f5f8', overflowY: 'auto', padding: 24 }}>
-      <div style={{ maxWidth: 1040, display: 'flex', flexDirection: 'column', gap: 18 }}>
+    <div className="fx-settings-page">
+      <div className="fx-settings-inner">
         {/* Header matching 16-settings.png */}
-        <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 12 }}>
+        <div className="fx-settings-header">
           <div>
             <div style={{ fontSize: 11, fontWeight: 700, color: '#0f60ff', letterSpacing: '0.06em' }}>
               APP SETTINGS
@@ -368,7 +366,7 @@ export function SettingsPage() {
         </div>
 
         {/* Card 1: Google account */}
-        <section style={{ background: '#ffffff', border: '1px solid #e2e1e7', borderRadius: 10, padding: 20, boxShadow: '0 2px 8px rgba(0,0,0,0.04)', display: 'flex', flexDirection: 'column', gap: 10 }}>
+        <section className="fx-settings-card">
           <h2 style={{ margin: 0, fontSize: 17, fontWeight: 600, color: '#283046' }}>Google account</h2>
           <p style={{ margin: 0, fontSize: 13, color: '#6e6b7b' }}>
             Authorization is saved per store in Alpha API. It grants the background scanner permission to read, rename, move, and trash source PDFs while nobody has the app open.
@@ -421,7 +419,7 @@ export function SettingsPage() {
         </section>
 
         {/* Card 2: Pharmacy data connection */}
-        <section style={{ background: '#ffffff', border: '1px solid #e2e1e7', borderRadius: 10, padding: 20, boxShadow: '0 2px 8px rgba(0,0,0,0.04)', display: 'flex', flexDirection: 'column', gap: 10 }}>
+        <section className="fx-settings-card">
           <h2 style={{ margin: 0, fontSize: 17, fontWeight: 600, color: '#283046' }}>Pharmacy data connection</h2>
           <p style={{ margin: 0, fontSize: 13, color: '#6e6b7b' }}>
             Run a read-only end-to-end check through Alpha API, the Z forwarder, and the pharmacy SQL Server.
@@ -459,8 +457,8 @@ export function SettingsPage() {
         </section>
 
         {/* Card 3: Watched folders */}
-        <section style={{ background: '#ffffff', border: '1px solid #e2e1e7', borderRadius: 10, padding: 20, boxShadow: '0 2px 8px rgba(0,0,0,0.04)', display: 'flex', flexDirection: 'column', gap: 10 }}>
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
+        <section className="fx-settings-card">
+          <div className="fx-settings-card-header">
             <h2 style={{ margin: 0, fontSize: 17, fontWeight: 600, color: '#283046' }}>Watched folders</h2>
             <button
               type="button"
@@ -474,20 +472,23 @@ export function SettingsPage() {
           <p style={{ margin: 0, fontSize: 13, color: '#6e6b7b' }}>
             Invoice folders accept direct-child PDFs containing MARKED_OFF in the filename. Statement folders accept every direct-child PDF.
           </p>
-          <div style={{ border: '1px solid #e2e1e7', borderRadius: 6, minHeight: 130, padding: 8 }}>
+          <div
+            style={{
+              border: '1px solid #e2e1e7',
+              borderRadius: 6,
+              height: 150,
+              overflowY: 'auto',
+              WebkitOverflowScrolling: 'touch',
+              padding: 8,
+            }}
+          >
             {watchFolders.length === 0 ? (
               <div className="fx-table-empty">No watched folders configured for this store.</div>
             ) : (
               watchFolders.map((wf) => (
                 <div
                   key={wf.id}
-                  style={{
-                    padding: '8px 10px',
-                    borderBottom: '1px solid #f0f0f5',
-                    display: 'flex',
-                    justifyContent: 'space-between',
-                    fontSize: 13.5,
-                  }}
+                  className="fx-settings-list-row"
                 >
                   <span style={{ color: '#283046', fontWeight: 500 }}>{wf.folderName}</span>
                   <span style={{ color: '#6e6b7b', fontSize: 12.5 }}>
@@ -500,7 +501,7 @@ export function SettingsPage() {
         </section>
 
         {/* Card 4: Automatic scanning */}
-        <section style={{ background: '#ffffff', border: '1px solid #e2e1e7', borderRadius: 10, padding: 20, boxShadow: '0 2px 8px rgba(0,0,0,0.04)', display: 'flex', flexDirection: 'column', gap: 12 }}>
+        <section className="fx-settings-card" style={{ gap: 12 }}>
           <h2 style={{ margin: 0, fontSize: 17, fontWeight: 600, color: '#283046' }}>Automatic scanning</h2>
           <label className="mfx-checkbox">
             <input

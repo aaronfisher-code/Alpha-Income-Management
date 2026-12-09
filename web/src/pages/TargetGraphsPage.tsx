@@ -7,6 +7,7 @@ import { BootstrapColumn, BootstrapPane } from '../components/fx/BootstrapGrid';
 import { GraphTile } from '../components/fx/CurvedFittedAreaChart';
 import { GaugeTile } from '../components/fx/SlimGauge';
 import { useDialogPane } from '../components/fx/CloseableDialogPane';
+import { useViewportTier } from '../components/fx/useViewport';
 import type { DBTargetDatapoint, EODDataPoint, TillReportDataPoint } from '../types/domain';
 
 type PeriodTab = 'WTD' | 'MTD' | 'YTD';
@@ -37,6 +38,9 @@ function getDatesForPeriod(period: PeriodTab, anchorIso: string): { start: strin
 export function TargetGraphsPage() {
   const { currentStore, currentDate, config } = useAuth();
   const dialogPane = useDialogPane();
+  const tier = useViewportTier();
+  const isDesktop = tier === 'desktop';
+  const isMobile = tier === 'mobile';
   const [period, setPeriod] = useState<PeriodTab>('WTD');
   const [loading, setLoading] = useState(false);
   const [eodPoints, setEodPoints] = useState<EODDataPoint[]>([]);
@@ -159,10 +163,10 @@ export function TargetGraphsPage() {
 
       {/* Nested BootstrapPane: 9 cols (2x2 GraphTiles) + 3 cols (2 Medusa GaugeTiles) */}
       <div style={{ flex: 1, minHeight: 0, overflowY: 'auto', display: 'flex', flexDirection: 'column' }}>
-        <BootstrapPane hgap={15} vgap={15} padding={4} fillHeight>
+        <BootstrapPane hgap={15} vgap={15} padding={4} fillHeight={isDesktop}>
           <BootstrapColumn xs={12} sm={12} lg={9}>
-            <BootstrapPane hgap={15} vgap={15} fillHeight minRowHeight={300}>
-              <BootstrapColumn xs={12} sm={12} md={6} lg={6}>
+            <BootstrapPane hgap={15} vgap={15} fillHeight={isDesktop} minRowHeight={isMobile ? 250 : 300}>
+              <BootstrapColumn xs={12} sm={6} md={6} lg={6}>
                 <GraphTile
                   title="Number of Scripts"
                   yAxisLabel="Script #"
@@ -170,7 +174,7 @@ export function TargetGraphsPage() {
                   period={period}
                 />
               </BootstrapColumn>
-              <BootstrapColumn xs={12} sm={12} md={6} lg={6}>
+              <BootstrapColumn xs={12} sm={6} md={6} lg={6}>
                 <GraphTile
                   title="OTC $/Customer"
                   yAxisLabel="$/Customer"
@@ -179,7 +183,7 @@ export function TargetGraphsPage() {
                   formatAsCurrency
                 />
               </BootstrapColumn>
-              <BootstrapColumn xs={12} sm={12} md={6} lg={6}>
+              <BootstrapColumn xs={12} sm={6} md={6} lg={6}>
                 <GraphTile
                   title="GP ($)"
                   yAxisLabel="Gross Profit ($)"
@@ -189,7 +193,7 @@ export function TargetGraphsPage() {
                   showYAxis={false}
                 />
               </BootstrapColumn>
-              <BootstrapColumn xs={12} sm={12} md={6} lg={6}>
+              <BootstrapColumn xs={12} sm={6} md={6} lg={6}>
                 <GraphTile
                   title="Scripts on File"
                   yAxisLabel="No. of scripts on file"
@@ -201,8 +205,18 @@ export function TargetGraphsPage() {
           </BootstrapColumn>
 
           <BootstrapColumn xs={12} sm={12} lg={3}>
-            <BootstrapPane hgap={15} vgap={15} fillHeight minRowHeight={300}>
-              <BootstrapColumn xs={12} sm={12} lg={6}>
+            <BootstrapPane
+              hgap={15}
+              vgap={15}
+              fillHeight={isDesktop}
+              minRowHeight={isDesktop ? 300 : isMobile ? 195 : 250}
+            >
+              <BootstrapColumn
+                xs={isDesktop ? 12 : 6}
+                sm={isDesktop ? 12 : 6}
+                md={isDesktop ? undefined : 6}
+                lg={6}
+              >
                 <GaugeTile
                   title="Medschecks"
                   subtitle={`As of ${formatDateAU(currentDate)}`}
@@ -211,7 +225,12 @@ export function TargetGraphsPage() {
                   max={medschecksTarget}
                 />
               </BootstrapColumn>
-              <BootstrapColumn xs={12} sm={12} lg={6}>
+              <BootstrapColumn
+                xs={isDesktop ? 12 : 6}
+                sm={isDesktop ? 12 : 6}
+                md={isDesktop ? undefined : 6}
+                lg={6}
+              >
                 <GaugeTile
                   title="Medschecks"
                   subtitle={`As of ${formatDateAU(currentDate)}`}

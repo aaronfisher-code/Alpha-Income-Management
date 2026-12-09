@@ -2,6 +2,7 @@ import React from 'react';
 import ReactDOM from 'react-dom/client';
 import './styles/tokens.css';
 import './styles/javafx-controls.css';
+import './styles/responsive.css';
 import { App } from './App';
 
 ReactDOM.createRoot(document.getElementById('root')!).render(

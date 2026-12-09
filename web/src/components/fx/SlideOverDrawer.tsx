@@ -1,5 +1,7 @@
 import React, { useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { FxIcon } from './Icons';
+import { useIsCompact } from './useViewport';
 
 interface SlideOverDrawerProps {
   open: boolean;
@@ -29,6 +31,8 @@ export function SlideOverDrawer({
   zIndexOffset = 0,
   children,
 }: SlideOverDrawerProps) {
+  const isCompact = useIsCompact();
+
   useEffect(() => {
     if (!open) return;
     const onKey = (e: KeyboardEvent) => {
@@ -40,7 +44,7 @@ export function SlideOverDrawer({
 
   if (!open) return null;
 
-  return (
+  const content = (
     <>
       <div
         className="fx-drawer-backdrop"
@@ -55,7 +59,7 @@ export function SlideOverDrawer({
         aria-label={title}
       >
         <div className="fx-drawer-header">
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8, minWidth: 0 }}>
             {leftAction}
             <h2 className="fx-drawer-title">{title}</h2>
           </div>
@@ -89,4 +93,9 @@ export function SlideOverDrawer({
       </aside>
     </>
   );
+
+  if (isCompact && typeof document !== 'undefined') {
+    return createPortal(content, document.body);
+  }
+  return content;
 }

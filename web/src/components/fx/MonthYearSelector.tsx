@@ -73,45 +73,45 @@ export function MonthYearSelector({
     <div className="fx-filter-bar">
       <div className="fx-filter-bar-left" ref={wrapRef} style={{ position: 'relative' }}>
         <span className="fx-month-label">NOW SHOWING THE MONTH OF:</span>
-        <div
-          className="mfx-input-wrap"
-          style={{ width: 196, cursor: disabled ? 'not-allowed' : 'pointer', background: '#fff' }}
-          onClick={() => {
-            if (!disabled) setOpen((v) => !v);
-          }}
-        >
-          <input
-            type="text"
-            readOnly
-            value={formatYearMonthDisplay(yearMonth)}
-            aria-label="Selected Month"
-            style={{ cursor: 'pointer', fontSize: 13.5, color: 'var(--alpha-text)' }}
-          />
-          <FxIcon.Calendar size={18} color="#6e6b7b" />
+        <div className="fx-date-nav-controls">
+          <div
+            className="mfx-input-wrap"
+            style={{ width: 196, maxWidth: '100%', cursor: disabled ? 'not-allowed' : 'pointer', background: '#fff' }}
+            onClick={() => {
+              if (!disabled) setOpen((v) => !v);
+            }}
+          >
+            <input
+              type="text"
+              readOnly
+              value={formatYearMonthDisplay(yearMonth)}
+              aria-label="Selected Month"
+              style={{ cursor: 'pointer', fontSize: 13.5, color: 'var(--alpha-text)' }}
+            />
+            <FxIcon.Calendar size={18} color="#6e6b7b" />
+          </div>
+
+          <button
+            type="button"
+            className="mfx-btn-subtle fx-month-nav-btn"
+            aria-label="Previous month"
+            disabled={disabled}
+            onClick={() => onChange(stepYearMonth(yearMonth, -1))}
+          >
+            &lt;
+          </button>
+          <button
+            type="button"
+            className="mfx-btn-subtle fx-month-nav-btn"
+            aria-label="Next month"
+            disabled={disabled}
+            onClick={() => onChange(stepYearMonth(yearMonth, 1))}
+          >
+            &gt;
+          </button>
+
+          {loading && <span className="mfx-spinner" aria-label="Loading" />}
         </div>
-
-        <button
-          type="button"
-          className="mfx-btn-subtle"
-          aria-label="Previous month"
-          disabled={disabled}
-          onClick={() => onChange(stepYearMonth(yearMonth, -1))}
-          style={{ fontSize: 16, fontWeight: 600, padding: '4px 6px' }}
-        >
-          &lt;
-        </button>
-        <button
-          type="button"
-          className="mfx-btn-subtle"
-          aria-label="Next month"
-          disabled={disabled}
-          onClick={() => onChange(stepYearMonth(yearMonth, 1))}
-          style={{ fontSize: 16, fontWeight: 600, padding: '4px 6px' }}
-        >
-          &gt;
-        </button>
-
-        {loading && <span className="mfx-spinner" aria-label="Loading" />}
 
         {open && (
           <div className="fx-popover fx-month-picker-popup" style={{ top: 'calc(100% + 6px)', left: 190 }}>

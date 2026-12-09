@@ -14,6 +14,8 @@ import { computeRosterSummary, getMonthDates } from '../domain/rosterUtils';
 import { computeGrowthFromTarget, computeTargetFromGrowth } from '../domain/calculations';
 import { MonthYearSelector } from '../components/fx/MonthYearSelector';
 import { useDialogPane } from '../components/fx/CloseableDialogPane';
+import { useIsMobile } from '../components/fx/useViewport';
+import { formatCurrency } from '../domain/tillBalance';
 import type { BudgetAndExpensesDataPoint, DBTargetDatapoint, TargetNameKey } from '../types/domain';
 
 const EMPTY_BUDGET = (storeID: number, yearMonth: string): BudgetAndExpensesDataPoint => ({
@@ -46,6 +48,7 @@ const TARGET_SPECS: Array<{ key: TargetNameKey; label: string; isCurrency: boole
 export function BudgetExpensesPage() {
   const { user, currentStore, currentDate, setCurrentDate, config } = useAuth();
   const dialogPane = useDialogPane();
+  const isMobile = useIsMobile();
   const yearMonth = currentDate.slice(0, 7);
   const canEdit = hasPermission(user, PERMISSIONS.BUDGET_EDIT);
 
@@ -253,261 +256,533 @@ export function BudgetExpensesPage() {
         loading={loading}
       />
 
-      {/* Card 1: Daily expenses Calculator (matching 14-budget-expenses.png) */}
-      <div className="fx-card" style={{ padding: 18, maxWidth: 740 }}>
-        <div style={{ fontSize: 15, textDecoration: 'underline', color: 'var(--alpha-text-dark)', marginBottom: 12 }}>
-          Daily expenses Calculator
-        </div>
-        <table className="fx-sheet-table">
-          <tbody>
-            <tr>
-              <td className="label-cell" style={{ width: 230, fontWeight: 600, border: 'none' }}>General</td>
-              <td className="label-cell" style={{ border: 'none' }}>No. days this month</td>
-              <td style={{ width: 170 }}><input className="fx-sheet-input disabled" readOnly value={rosterCounts.totalDays} /></td>
-            </tr>
-            <tr>
-              <td style={{ border: 'none' }} />
-              <td className="label-cell" style={{ border: 'none' }}>No. Open Days</td>
-              <td><input className="fx-sheet-input disabled" readOnly value={rosterCounts.openDays} /></td>
-            </tr>
-            <tr>
-              <td style={{ border: 'none' }} />
-              <td className="label-cell" style={{ border: 'none' }}>No. Partial Days</td>
-              <td><input className="fx-sheet-input disabled" readOnly value={rosterCounts.partialDays} /></td>
-            </tr>
-            <tr>
-              <td className="label-cell" style={{ fontWeight: 600, border: 'none' }}>Rent</td>
-              <td className="label-cell" style={{ border: 'none' }}>Monthly Rent (ex GST)</td>
-              <td>
+      {isMobile ? (
+        <>
+          {/* Mobile Card 1: Daily expenses Calculator */}
+          <div className="fx-card fx-fin-card">
+            <div className="fx-fin-card-header">
+              <span className="fx-fin-card-title">Daily expenses Calculator</span>
+            </div>
+
+            {/* General KPI strip */}
+            <div className="fx-fin-kpi-3">
+              <div className="fx-fin-metric">
+                <span className="fx-fin-metric-label">Total Days</span>
+                <span className="fx-fin-metric-val strong">{rosterCounts.totalDays}</span>
+              </div>
+              <div className="fx-fin-metric center">
+                <span className="fx-fin-metric-label">Open Days</span>
+                <span className="fx-fin-metric-val strong">{rosterCounts.openDays}</span>
+              </div>
+              <div className="fx-fin-metric right">
+                <span className="fx-fin-metric-label">Partial Days</span>
+                <span className="fx-fin-metric-val strong">{rosterCounts.partialDays}</span>
+              </div>
+            </div>
+
+            <div className="fx-fin-section-label">Rent</div>
+            <div className="fx-fin-field-row">
+              <label className="fx-fin-field-label" htmlFor="mob-monthly-rent">Monthly Rent (ex GST)</label>
+              <div className={`fx-fin-money-box${!canEdit ? ' disabled' : ''}`}>
+                <span>$</span>
                 <input
+                  id="mob-monthly-rent"
                   type="number"
                   step="0.01"
                   disabled={!canEdit}
-                  className={`fx-sheet-input${!canEdit ? ' disabled' : ''}`}
+                  className="fx-sheet-input"
                   value={budget.monthlyRent}
                   onChange={(e) => updateBudget('monthlyRent', e.target.value)}
                 />
-              </td>
-            </tr>
-            <tr>
-              <td style={{ border: 'none' }} />
-              <td className="label-cell" style={{ border: 'none' }}>Daily Rent</td>
-              <td><input className="fx-sheet-input disabled" readOnly value={`$ ${dailyRent.toFixed(2)}`} /></td>
-            </tr>
-            <tr>
-              <td className="label-cell" style={{ fontWeight: 600, border: 'none' }}>Wages</td>
-              <td className="label-cell" style={{ border: 'none' }}>Monthly Wages</td>
-              <td>
+              </div>
+            </div>
+            <div className="fx-fin-readonly-row">
+              <span>Daily Rent</span>
+              <strong>{formatCurrency(dailyRent)}</strong>
+            </div>
+
+            <div className="fx-fin-section-label">Wages</div>
+            <div className="fx-fin-field-row">
+              <label className="fx-fin-field-label" htmlFor="mob-monthly-wages">Monthly Wages</label>
+              <div className={`fx-fin-money-box${!canEdit ? ' disabled' : ''}`}>
+                <span>$</span>
                 <input
+                  id="mob-monthly-wages"
                   type="number"
                   step="0.01"
                   disabled={!canEdit}
-                  className={`fx-sheet-input${!canEdit ? ' disabled' : ''}`}
+                  className="fx-sheet-input"
                   value={budget.monthlyWages}
                   onChange={(e) => updateBudget('monthlyWages', e.target.value)}
                 />
-              </td>
-            </tr>
-            <tr>
-              <td className="label-cell" style={{ fontWeight: 600, border: 'none' }}>Outgoings</td>
-              <td className="label-cell" style={{ border: 'none' }}>Daily outgoings (previously determined)</td>
-              <td>
+              </div>
+            </div>
+
+            <div className="fx-fin-section-label">Outgoings</div>
+            <div className="fx-fin-field-row">
+              <label className="fx-fin-field-label" htmlFor="mob-daily-outgoings">
+                Daily outgoings <small>(previously determined)</small>
+              </label>
+              <div className={`fx-fin-money-box${!canEdit ? ' disabled' : ''}`}>
+                <span>$</span>
                 <input
+                  id="mob-daily-outgoings"
                   type="number"
                   step="0.01"
                   disabled={!canEdit}
-                  className={`fx-sheet-input${!canEdit ? ' disabled' : ''}`}
+                  className="fx-sheet-input"
                   value={budget.dailyOutgoings}
                   onChange={(e) => updateBudget('dailyOutgoings', e.target.value)}
                 />
-              </td>
-            </tr>
-            <tr>
-              <td style={{ border: 'none' }} />
-              <td className="label-cell" style={{ border: 'none' }}>Monthly Rental outgoings</td>
-              <td>
+              </div>
+            </div>
+            <div className="fx-fin-field-row">
+              <label className="fx-fin-field-label" htmlFor="mob-building-outgoings">Monthly Rental outgoings</label>
+              <div className={`fx-fin-money-box${!canEdit ? ' disabled' : ''}`}>
+                <span>$</span>
                 <input
+                  id="mob-building-outgoings"
                   type="number"
                   step="0.01"
                   disabled={!canEdit}
-                  className={`fx-sheet-input${!canEdit ? ' disabled' : ''}`}
+                  className="fx-sheet-input"
                   value={budget.buildingOutgoings}
                   onChange={(e) => updateBudget('buildingOutgoings', e.target.value)}
                 />
-              </td>
-            </tr>
-            <tr>
-              <td className="label-cell" style={{ fontWeight: 600, border: 'none' }} colSpan={2}>
-                Total Daily average Rent and expenses
-              </td>
-              <td><input className="fx-sheet-input disabled" readOnly value={`$ ${totalDailyAvg.toFixed(2)}`} /></td>
-            </tr>
-            <tr>
-              <td className="label-cell" style={{ fontWeight: 600, border: 'none' }}>Loan</td>
-              <td className="label-cell" style={{ border: 'none' }}>Monthly loan expense</td>
-              <td>
+              </div>
+            </div>
+
+            <div className="fx-fin-total-strip">
+              <span>Total Daily avg. Rent &amp; expenses</span>
+              <strong>{formatCurrency(totalDailyAvg)}</strong>
+            </div>
+
+            <div className="fx-fin-section-label">Loan</div>
+            <div className="fx-fin-field-row">
+              <label className="fx-fin-field-label" htmlFor="mob-monthly-loan">Monthly loan expense</label>
+              <div className={`fx-fin-money-box${!canEdit ? ' disabled' : ''}`}>
+                <span>$</span>
                 <input
+                  id="mob-monthly-loan"
                   type="number"
                   step="0.01"
                   disabled={!canEdit}
-                  className={`fx-sheet-input${!canEdit ? ' disabled' : ''}`}
+                  className="fx-sheet-input"
                   value={budget.monthlyLoan}
                   onChange={(e) => updateBudget('monthlyLoan', e.target.value)}
                 />
-              </td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
+              </div>
+            </div>
+          </div>
 
-      {/* Card 2: End of month figures */}
-      <div className="fx-card" style={{ padding: 14, maxWidth: 620 }}>
-        <table className="fx-sheet-table">
-          <thead>
-            <tr>
-              <th style={{ textDecoration: 'underline' }}>End of month figures</th>
-              <th>Income from xero</th>
-              <th>From Spreadsheet</th>
-              <th>Variance</th>
-            </tr>
-          </thead>
-          <tbody>
-            {(
-              [
-                ['6CPA Income', 'cpaIncome', spreadsheetIncome.cpa],
-                ['Lantern Pay Income', 'lanternIncome', spreadsheetIncome.lantern],
-                ['Other direct debit income', 'otherIncome', spreadsheetIncome.other],
-              ] as const
-            ).map(([label, key, sheetVal]) => (
-              <tr key={key}>
-                <td className="label-cell">{label}</td>
-                <td>
-                  <input
-                    type="number"
-                    step="0.01"
-                    disabled={!canEdit}
-                    className={`fx-sheet-input${!canEdit ? ' disabled' : ''}`}
-                    value={budget[key]}
-                    onChange={(e) => updateBudget(key, e.target.value)}
-                  />
-                </td>
-                <td><input className="fx-sheet-input disabled" readOnly value={`$ ${sheetVal.toFixed(2)}`} /></td>
-                <td>
-                  <input
-                    className="fx-sheet-input disabled"
-                    readOnly
-                    value={`$ ${(Number(budget[key]) - sheetVal).toFixed(2)}`}
-                  />
-                </td>
-              </tr>
-            ))}
-            <tr>
-              <td className="label-cell">ATO - GST BAS refund</td>
-              <td>
-                <input
-                  type="number"
-                  step="0.01"
-                  disabled={!canEdit}
-                  className={`fx-sheet-input${!canEdit ? ' disabled' : ''}`}
-                  value={budget.atoGSTrefund}
-                  onChange={(e) => updateBudget('atoGSTrefund', e.target.value)}
-                />
-              </td>
-              <td style={{ border: 'none' }} />
-              <td style={{ border: 'none' }} />
-            </tr>
-          </tbody>
-        </table>
-      </div>
+          {/* Mobile Card 2: End of month figures */}
+          <div className="fx-card fx-fin-card">
+            <div className="fx-fin-card-header">
+              <span className="fx-fin-card-title">End of month figures</span>
+            </div>
 
-      {/* Card 3: Targets (6 metrics, bidirectional Growth % <-> Value) */}
-      <div className="fx-card" style={{ padding: 14, maxWidth: 820 }}>
-        <table className="fx-sheet-table">
-          <thead>
-            <tr>
-              <th style={{ textDecoration: 'underline' }}>Targets</th>
-              <th>This month last year</th>
-              <th>Target 1 Growth (%)</th>
-              <th>Target 1</th>
-              <th>Target 2 Growth (%)</th>
-              <th>Target 2</th>
-            </tr>
-          </thead>
-          <tbody>
-            {TARGET_SPECS.map((spec) => {
-              const t = targets[spec.key];
-              const py = priorYear[spec.key];
-              return (
-                <tr key={spec.key}>
-                  <td className="label-cell">{spec.label}</td>
-                  <td>
-                    <input
-                      className="fx-sheet-input disabled"
-                      readOnly
-                      value={spec.isCurrency ? `$ ${py.toFixed(2)}` : String(py)}
-                    />
-                  </td>
-                  <td>
-                    <input
-                      type="number"
-                      step="0.1"
-                      disabled={!canEdit}
-                      className={`fx-sheet-input${!canEdit ? ' disabled' : ''}`}
-                      value={t.target1Growth}
-                      onChange={(e) => updateTargetGrowth(spec.key, 1, e.target.value)}
-                    />
-                  </td>
-                  <td>
-                    <input
-                      type="number"
-                      step={spec.isCurrency ? '0.01' : '1'}
-                      disabled={!canEdit}
-                      className={`fx-sheet-input alt${!canEdit ? ' disabled' : ''}`}
-                      value={t.target1Actual}
-                      onChange={(e) => updateTargetActual(spec.key, 1, e.target.value)}
-                    />
-                  </td>
-                  <td>
-                    <input
-                      type="number"
-                      step="0.1"
-                      disabled={!canEdit}
-                      className={`fx-sheet-input${!canEdit ? ' disabled' : ''}`}
-                      value={t.target2Growth}
-                      onChange={(e) => updateTargetGrowth(spec.key, 2, e.target.value)}
-                    />
-                  </td>
-                  <td>
-                    <input
-                      type="number"
-                      step={spec.isCurrency ? '0.01' : '1'}
-                      disabled={!canEdit}
-                      className={`fx-sheet-input alt${!canEdit ? ' disabled' : ''}`}
-                      value={t.target2Actual}
-                      onChange={(e) => updateTargetActual(spec.key, 2, e.target.value)}
-                    />
-                  </td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
-      </div>
+            <div className="fx-fin-list">
+              {(
+                [
+                  ['6CPA Income', 'cpaIncome', spreadsheetIncome.cpa],
+                  ['Lantern Pay Income', 'lanternIncome', spreadsheetIncome.lantern],
+                  ['Other direct debit income', 'otherIncome', spreadsheetIncome.other],
+                ] as const
+              ).map(([label, key, sheetVal]) => {
+                const diff = Number(budget[key]) - sheetVal;
+                const absDiff = Math.abs(diff);
+                const pillTone = absDiff < 0.01 ? 'ok' : absDiff <= 1 ? 'warn' : 'alert';
+                const signedDiff = diff > 0 ? `+${formatCurrency(diff)}` : formatCurrency(diff);
+                return (
+                  <div key={key} className="fx-fin-item">
+                    <div className="fx-fin-item-head">
+                      <span className="fx-fin-item-label">{label}</span>
+                      <span className={`fx-inv-var-pill ${pillTone}`}>{signedDiff}</span>
+                    </div>
+                    <div className="fx-fin-eom-grid">
+                      <div className="fx-fin-input-col">
+                        <span className="fx-fin-metric-label">Income from Xero</span>
+                        <div className={`fx-fin-money-box full${!canEdit ? ' disabled' : ''}`}>
+                          <span>$</span>
+                          <input
+                            type="number"
+                            step="0.01"
+                            aria-label={`${label} from Xero`}
+                            disabled={!canEdit}
+                            className="fx-sheet-input"
+                            value={budget[key]}
+                            onChange={(e) => updateBudget(key, e.target.value)}
+                          />
+                        </div>
+                      </div>
+                      <div className="fx-fin-metric right" style={{ justifyContent: 'center' }}>
+                        <span className="fx-fin-metric-label">Spreadsheet</span>
+                        <span className="fx-fin-metric-val strong">{formatCurrency(sheetVal)}</span>
+                      </div>
+                    </div>
+                  </div>
+                );
+              })}
 
-      {/* Bottom Save Bar */}
-      <div className="fx-card" style={{ padding: '12px 18px', flexDirection: 'row', alignItems: 'center', gap: 14 }}>
-        <button
-          type="button"
-          className="mfx-btn mfx-btn-primary"
-          disabled={!canEdit || saving}
-          onClick={handleSave}
-          style={{ width: 150, height: 40 }}
-        >
-          {saving ? 'Saving...' : 'Save'}
-        </button>
-        {saving && <span className="mfx-spinner" />}
-        {statusMsg && <span style={{ fontSize: 13, color: 'var(--alpha-text)' }}>{statusMsg}</span>}
-      </div>
+              <div className="fx-fin-item">
+                <div className="fx-fin-field-row">
+                  <label className="fx-fin-field-label" htmlFor="mob-ato-gst">ATO - GST BAS refund</label>
+                  <div className={`fx-fin-money-box${!canEdit ? ' disabled' : ''}`}>
+                    <span>$</span>
+                    <input
+                      id="mob-ato-gst"
+                      type="number"
+                      step="0.01"
+                      disabled={!canEdit}
+                      className="fx-sheet-input"
+                      value={budget.atoGSTrefund}
+                      onChange={(e) => updateBudget('atoGSTrefund', e.target.value)}
+                    />
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* Mobile Card 3: Targets (6 metrics, bidirectional Growth % <-> Target Value) */}
+          <div className="fx-card fx-fin-card">
+            <div className="fx-fin-card-header">
+              <span className="fx-fin-card-title">Targets</span>
+              <span className="fx-fin-item-sub">Growth % &harr; Value</span>
+            </div>
+
+            <div className="fx-fin-list">
+              {TARGET_SPECS.map((spec) => {
+                const t = targets[spec.key];
+                const py = priorYear[spec.key];
+                const pyLabel = spec.isCurrency ? formatCurrency(py) : py.toLocaleString();
+                return (
+                  <div key={spec.key} className="fx-fin-item">
+                    <div className="fx-fin-item-head">
+                      <span className="fx-fin-item-label">{spec.label}</span>
+                      <span className="fx-mobile-card-badge">Last yr: {pyLabel}</span>
+                    </div>
+
+                    <div className="fx-fin-target-rows">
+                      {([1, 2] as const).map((tierNum) => {
+                        const growthVal = tierNum === 1 ? t.target1Growth : t.target2Growth;
+                        const actualVal = tierNum === 1 ? t.target1Actual : t.target2Actual;
+                        return (
+                          <div key={tierNum} className="fx-fin-target-tier">
+                            <span className="fx-fin-tier-tag">T{tierNum}</span>
+                            <div className={`fx-fin-money-box full${!canEdit ? ' disabled' : ''}`}>
+                              <input
+                                type="number"
+                                step="0.1"
+                                aria-label={`${spec.label} Target ${tierNum} Growth (%)`}
+                                disabled={!canEdit}
+                                className="fx-sheet-input"
+                                value={growthVal}
+                                onChange={(e) => updateTargetGrowth(spec.key, tierNum, e.target.value)}
+                              />
+                              <span>%</span>
+                            </div>
+                            <div className={`fx-fin-money-box full alt${!canEdit ? ' disabled' : ''}`}>
+                              {spec.isCurrency && <span>$</span>}
+                              <input
+                                type="number"
+                                step={spec.isCurrency ? '0.01' : '1'}
+                                aria-label={`${spec.label} Target ${tierNum}`}
+                                disabled={!canEdit}
+                                className="fx-sheet-input"
+                                value={actualVal}
+                                onChange={(e) => updateTargetActual(spec.key, tierNum, e.target.value)}
+                              />
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* Mobile Save Bar */}
+          <div className="fx-card fx-fin-save-card">
+            <button
+              type="button"
+              className="mfx-btn mfx-btn-primary"
+              disabled={!canEdit || saving}
+              onClick={handleSave}
+              style={{ width: '100%', height: 42 }}
+            >
+              {saving ? 'Saving...' : 'Save Budget & Targets'}
+            </button>
+            {statusMsg && <div className="fx-fin-save-status">{statusMsg}</div>}
+          </div>
+        </>
+      ) : (
+        <>
+          {/* Card 1: Daily expenses Calculator (matching 14-budget-expenses.png) */}
+          <div className="fx-card" style={{ padding: 18, width: '100%', maxWidth: 740 }}>
+            <div style={{ fontSize: 15, textDecoration: 'underline', color: 'var(--alpha-text-dark)', marginBottom: 12 }}>
+              Daily expenses Calculator
+            </div>
+            <div className="fx-sheet-scroll">
+              <table className="fx-sheet-table">
+                <tbody>
+                  <tr>
+                    <td className="label-cell" style={{ width: 230, fontWeight: 600, border: 'none' }}>General</td>
+                    <td className="label-cell" style={{ border: 'none' }}>No. days this month</td>
+                    <td style={{ width: 170 }}><input className="fx-sheet-input disabled" readOnly value={rosterCounts.totalDays} /></td>
+                  </tr>
+                  <tr>
+                    <td style={{ border: 'none' }} />
+                    <td className="label-cell" style={{ border: 'none' }}>No. Open Days</td>
+                    <td><input className="fx-sheet-input disabled" readOnly value={rosterCounts.openDays} /></td>
+                  </tr>
+                  <tr>
+                    <td style={{ border: 'none' }} />
+                    <td className="label-cell" style={{ border: 'none' }}>No. Partial Days</td>
+                    <td><input className="fx-sheet-input disabled" readOnly value={rosterCounts.partialDays} /></td>
+                  </tr>
+                  <tr>
+                    <td className="label-cell" style={{ fontWeight: 600, border: 'none' }}>Rent</td>
+                    <td className="label-cell" style={{ border: 'none' }}>Monthly Rent (ex GST)</td>
+                    <td>
+                      <input
+                        type="number"
+                        step="0.01"
+                        disabled={!canEdit}
+                        className={`fx-sheet-input${!canEdit ? ' disabled' : ''}`}
+                        value={budget.monthlyRent}
+                        onChange={(e) => updateBudget('monthlyRent', e.target.value)}
+                      />
+                    </td>
+                  </tr>
+                  <tr>
+                    <td style={{ border: 'none' }} />
+                    <td className="label-cell" style={{ border: 'none' }}>Daily Rent</td>
+                    <td><input className="fx-sheet-input disabled" readOnly value={`$ ${dailyRent.toFixed(2)}`} /></td>
+                  </tr>
+                  <tr>
+                    <td className="label-cell" style={{ fontWeight: 600, border: 'none' }}>Wages</td>
+                    <td className="label-cell" style={{ border: 'none' }}>Monthly Wages</td>
+                    <td>
+                      <input
+                        type="number"
+                        step="0.01"
+                        disabled={!canEdit}
+                        className={`fx-sheet-input${!canEdit ? ' disabled' : ''}`}
+                        value={budget.monthlyWages}
+                        onChange={(e) => updateBudget('monthlyWages', e.target.value)}
+                      />
+                    </td>
+                  </tr>
+                  <tr>
+                    <td className="label-cell" style={{ fontWeight: 600, border: 'none' }}>Outgoings</td>
+                    <td className="label-cell" style={{ border: 'none' }}>Daily outgoings (previously determined)</td>
+                    <td>
+                      <input
+                        type="number"
+                        step="0.01"
+                        disabled={!canEdit}
+                        className={`fx-sheet-input${!canEdit ? ' disabled' : ''}`}
+                        value={budget.dailyOutgoings}
+                        onChange={(e) => updateBudget('dailyOutgoings', e.target.value)}
+                      />
+                    </td>
+                  </tr>
+                  <tr>
+                    <td style={{ border: 'none' }} />
+                    <td className="label-cell" style={{ border: 'none' }}>Monthly Rental outgoings</td>
+                    <td>
+                      <input
+                        type="number"
+                        step="0.01"
+                        disabled={!canEdit}
+                        className={`fx-sheet-input${!canEdit ? ' disabled' : ''}`}
+                        value={budget.buildingOutgoings}
+                        onChange={(e) => updateBudget('buildingOutgoings', e.target.value)}
+                      />
+                    </td>
+                  </tr>
+                  <tr>
+                    <td className="label-cell" style={{ fontWeight: 600, border: 'none' }} colSpan={2}>
+                      Total Daily average Rent and expenses
+                    </td>
+                    <td><input className="fx-sheet-input disabled" readOnly value={`$ ${totalDailyAvg.toFixed(2)}`} /></td>
+                  </tr>
+                  <tr>
+                    <td className="label-cell" style={{ fontWeight: 600, border: 'none' }}>Loan</td>
+                    <td className="label-cell" style={{ border: 'none' }}>Monthly loan expense</td>
+                    <td>
+                      <input
+                        type="number"
+                        step="0.01"
+                        disabled={!canEdit}
+                        className={`fx-sheet-input${!canEdit ? ' disabled' : ''}`}
+                        value={budget.monthlyLoan}
+                        onChange={(e) => updateBudget('monthlyLoan', e.target.value)}
+                      />
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          {/* Card 2: End of month figures */}
+          <div className="fx-card" style={{ padding: 14, width: '100%', maxWidth: 620 }}>
+            <div className="fx-sheet-scroll">
+              <table className="fx-sheet-table">
+                <thead>
+                  <tr>
+                    <th style={{ textDecoration: 'underline', minWidth: 160 }}>End of month figures</th>
+                    <th style={{ minWidth: 110 }}>Income from xero</th>
+                    <th style={{ minWidth: 110 }}>From Spreadsheet</th>
+                    <th style={{ minWidth: 110 }}>Variance</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {(
+                    [
+                      ['6CPA Income', 'cpaIncome', spreadsheetIncome.cpa],
+                      ['Lantern Pay Income', 'lanternIncome', spreadsheetIncome.lantern],
+                      ['Other direct debit income', 'otherIncome', spreadsheetIncome.other],
+                    ] as const
+                  ).map(([label, key, sheetVal]) => (
+                    <tr key={key}>
+                      <td className="label-cell">{label}</td>
+                      <td>
+                        <input
+                          type="number"
+                          step="0.01"
+                          disabled={!canEdit}
+                          className={`fx-sheet-input${!canEdit ? ' disabled' : ''}`}
+                          value={budget[key]}
+                          onChange={(e) => updateBudget(key, e.target.value)}
+                        />
+                      </td>
+                      <td><input className="fx-sheet-input disabled" readOnly value={`$ ${sheetVal.toFixed(2)}`} /></td>
+                      <td>
+                        <input
+                          className="fx-sheet-input disabled"
+                          readOnly
+                          value={`$ ${(Number(budget[key]) - sheetVal).toFixed(2)}`}
+                        />
+                      </td>
+                    </tr>
+                  ))}
+                  <tr>
+                    <td className="label-cell">ATO - GST BAS refund</td>
+                    <td>
+                      <input
+                        type="number"
+                        step="0.01"
+                        disabled={!canEdit}
+                        className={`fx-sheet-input${!canEdit ? ' disabled' : ''}`}
+                        value={budget.atoGSTrefund}
+                        onChange={(e) => updateBudget('atoGSTrefund', e.target.value)}
+                      />
+                    </td>
+                    <td style={{ border: 'none' }} />
+                    <td style={{ border: 'none' }} />
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          {/* Card 3: Targets (6 metrics, bidirectional Growth % <-> Value) */}
+          <div className="fx-card" style={{ padding: 14, width: '100%', maxWidth: 820 }}>
+            <div className="fx-sheet-scroll">
+              <table className="fx-sheet-table">
+                <thead>
+                  <tr>
+                    <th style={{ textDecoration: 'underline', minWidth: 150 }}>Targets</th>
+                    <th style={{ minWidth: 110 }}>This month last year</th>
+                    <th style={{ minWidth: 110 }}>Target 1 Growth (%)</th>
+                    <th style={{ minWidth: 110 }}>Target 1</th>
+                    <th style={{ minWidth: 110 }}>Target 2 Growth (%)</th>
+                    <th style={{ minWidth: 110 }}>Target 2</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {TARGET_SPECS.map((spec) => {
+                    const t = targets[spec.key];
+                    const py = priorYear[spec.key];
+                    return (
+                      <tr key={spec.key}>
+                        <td className="label-cell">{spec.label}</td>
+                        <td>
+                          <input
+                            className="fx-sheet-input disabled"
+                            readOnly
+                            value={spec.isCurrency ? `$ ${py.toFixed(2)}` : String(py)}
+                          />
+                        </td>
+                        <td>
+                          <input
+                            type="number"
+                            step="0.1"
+                            disabled={!canEdit}
+                            className={`fx-sheet-input${!canEdit ? ' disabled' : ''}`}
+                            value={t.target1Growth}
+                            onChange={(e) => updateTargetGrowth(spec.key, 1, e.target.value)}
+                          />
+                        </td>
+                        <td>
+                          <input
+                            type="number"
+                            step={spec.isCurrency ? '0.01' : '1'}
+                            disabled={!canEdit}
+                            className={`fx-sheet-input alt${!canEdit ? ' disabled' : ''}`}
+                            value={t.target1Actual}
+                            onChange={(e) => updateTargetActual(spec.key, 1, e.target.value)}
+                          />
+                        </td>
+                        <td>
+                          <input
+                            type="number"
+                            step="0.1"
+                            disabled={!canEdit}
+                            className={`fx-sheet-input${!canEdit ? ' disabled' : ''}`}
+                            value={t.target2Growth}
+                            onChange={(e) => updateTargetGrowth(spec.key, 2, e.target.value)}
+                          />
+                        </td>
+                        <td>
+                          <input
+                            type="number"
+                            step={spec.isCurrency ? '0.01' : '1'}
+                            disabled={!canEdit}
+                            className={`fx-sheet-input alt${!canEdit ? ' disabled' : ''}`}
+                            value={t.target2Actual}
+                            onChange={(e) => updateTargetActual(spec.key, 2, e.target.value)}
+                          />
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          {/* Bottom Save Bar */}
+          <div className="fx-card" style={{ padding: '12px 18px', flexDirection: 'row', alignItems: 'center', gap: 14, flexWrap: 'wrap' }}>
+            <button
+              type="button"
+              className="mfx-btn mfx-btn-primary"
+              disabled={!canEdit || saving}
+              onClick={handleSave}
+              style={{ width: 150, height: 40 }}
+            >
+              {saving ? 'Saving...' : 'Save'}
+            </button>
+            {saving && <span className="mfx-spinner" />}
+            {statusMsg && <span style={{ fontSize: 13, color: 'var(--alpha-text)' }}>{statusMsg}</span>}
+          </div>
+        </>
+      )}
     </div>
   );
 }

@@ -31,7 +31,7 @@ export function CompatibleFilterView({
           <h2 className="fx-table-header">{title}</h2>
           {subtitle && <p className="fx-table-subheader">{subtitle}</p>}
         </div>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+        <div className="fx-filter-view-controls">
           {extraRight}
           <div className="fx-filter-search">
             <FxIcon.Search size={14} />

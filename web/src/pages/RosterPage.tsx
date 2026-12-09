@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../shell/AuthContext';
 import { leaveApi, rosterApi, userApi } from '../api/services';
@@ -18,9 +18,15 @@ import { SlideOverDrawer } from '../components/fx/SlideOverDrawer';
 import { ActionableFilterComboBox } from '../components/fx/ActionableFilterComboBox';
 import { useDialogPane } from '../components/fx/CloseableDialogPane';
 import { FxIcon } from '../components/fx/Icons';
+import { useViewportTier } from '../components/fx/useViewport';
 import type { LeaveRequest, Shift, ShiftSegment, SpecialDateObj, User } from '../types/domain';
 
 const DAY_NAMES = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+
+function getLocalTodayIso(): string {
+  const now = new Date();
+  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+}
 const MONTHS = [
   'January', 'February', 'March', 'April', 'May', 'June',
   'July', 'August', 'September', 'October', 'November', 'December',
@@ -35,6 +41,10 @@ export function RosterPage() {
   const { user, currentStore, currentDate, setCurrentDate } = useAuth();
   const navigate = useNavigate();
   const dialogPane = useDialogPane();
+  const tier = useViewportTier();
+  const isDesktop = tier === 'desktop';
+  const isTablet = tier === 'tablet';
+  const isMobile = tier === 'mobile';
 
   const canEditAll = hasPermission(user, PERMISSIONS.ROSTER_EDIT_ALL);
   const canEditOwn = hasPermission(user, PERMISSIONS.ROSTER_EDIT_OWN);
@@ -49,7 +59,11 @@ export function RosterPage() {
     [mondayIso]
   );
 
-  const [selectedDay, setSelectedDay] = useState(mondayIso);
+  const [selectedDay, setSelectedDay] = useState(() => (isMobile ? currentDate : mondayIso));
+  const [dayEditPromptIso, setDayEditPromptIso] = useState<string | null>(null);
+  const longPressTimerRef = useRef<number | null>(null);
+  const longPressFiredRef = useRef(false);
+  const lastTapRef = useRef<{ dayIso: string; time: number }>({ dayIso: '', time: 0 });
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
   const [employees, setEmployees] = useState<User[]>([]);
@@ -75,9 +89,68 @@ export function RosterPage() {
 
   useEffect(() => {
     if (!weekDates.includes(selectedDay)) {
-      setSelectedDay(mondayIso);
+      setSelectedDay(weekDates.includes(currentDate) ? currentDate : mondayIso);
     }
-  }, [mondayIso, weekDates, selectedDay]);
+    setDayEditPromptIso((prev) => (prev && weekDates.includes(prev) ? prev : null));
+  }, [mondayIso, weekDates, selectedDay, currentDate]);
+
+  useEffect(() => {
+    return () => {
+      if (longPressTimerRef.current !== null) {
+        window.clearTimeout(longPressTimerRef.current);
+      }
+    };
+  }, []);
+
+  const clearLongPress = () => {
+    if (longPressTimerRef.current !== null) {
+      window.clearTimeout(longPressTimerRef.current);
+      longPressTimerRef.current = null;
+    }
+  };
+
+  const handleMobileDayPointerDown = (dayIso: string) => {
+    clearLongPress();
+    longPressFiredRef.current = false;
+    if (!canEditHolidays) return;
+    longPressTimerRef.current = window.setTimeout(() => {
+      longPressFiredRef.current = true;
+      setSelectedDay(dayIso);
+      setCurrentDate(dayIso);
+      setDayEditPromptIso(dayIso);
+    }, 450);
+  };
+
+  const handleMobileDayClick = (dayIso: string) => {
+    if (longPressFiredRef.current) {
+      longPressFiredRef.current = false;
+      return;
+    }
+    const now = Date.now();
+    const isRapidDoubleTap = lastTapRef.current.dayIso === dayIso && now - lastTapRef.current.time < 380;
+    lastTapRef.current = { dayIso, time: now };
+
+    if (dayIso === selectedDay || isRapidDoubleTap) {
+      setSelectedDay(dayIso);
+      setCurrentDate(dayIso);
+      if (canEditHolidays) {
+        setDayEditPromptIso((prev) => (prev === dayIso ? null : dayIso));
+      }
+    } else {
+      setSelectedDay(dayIso);
+      setCurrentDate(dayIso);
+      setDayEditPromptIso(null);
+    }
+  };
+
+  const handleMobileDayDoubleClick = (dayIso: string) => {
+    clearLongPress();
+    setSelectedDay(dayIso);
+    setCurrentDate(dayIso);
+    if (canEditHolidays) {
+      setDayEditPromptIso(dayIso);
+    }
+  };
 
   const loadWeek = useCallback(async () => {
     if (!currentStore) return;
@@ -126,7 +199,7 @@ export function RosterPage() {
         const [note, setNote] = useState(existing?.note || '');
         const [busy, setBusy] = useState(false);
         return (
-          <div style={{ width: 340, display: 'flex', flexDirection: 'column', gap: 16, paddingTop: 12 }}>
+          <div style={{ width: 'min(340px, 100%)', display: 'flex', flexDirection: 'column', gap: 16, paddingTop: 12 }}>
             <div style={{ fontSize: 16, fontWeight: 600, color: 'var(--alpha-text-dark)' }}>
               Editing {dayName}, {formatDateAU(dayIso)}
             </div>
@@ -196,7 +269,7 @@ export function RosterPage() {
         const [busy, setBusy] = useState(false);
 
         return (
-          <div style={{ width: 410, display: 'flex', flexDirection: 'column', gap: 14, paddingTop: 10 }}>
+          <div style={{ width: 'min(410px, 100%)', display: 'flex', flexDirection: 'column', gap: 14, paddingTop: 10 }}>
             <div style={{ display: 'flex', borderBottom: '1px solid var(--alpha-border)' }}>
               <button
                 type="button"
@@ -359,7 +432,7 @@ export function RosterPage() {
         function ScopeBody() {
           const [choice, setChoice] = useState<'THIS' | 'ALL' | 'FOLLOWING'>('THIS');
           return (
-            <div style={{ width: 320, display: 'flex', flexDirection: 'column', gap: 14, paddingTop: 12 }}>
+            <div style={{ width: 'min(320px, 100%)', display: 'flex', flexDirection: 'column', gap: 14, paddingTop: 12 }}>
               <div style={{ fontSize: 15, fontWeight: 600, color: 'var(--alpha-text-dark)' }}>
                 {mode === 'delete' ? 'Delete repeating shift' : 'Edit repeating shift'}
               </div>
@@ -512,60 +585,295 @@ export function RosterPage() {
     }
   };
 
+  const renderDayHeaderButtons = () =>
+    weekDates.map((dayIso, idx) => {
+      const sd = specialDates.find((x) => x.eventDate === dayIso);
+      const isSelected = selectedDay === dayIso;
+      return (
+        <button
+          key={dayIso}
+          type="button"
+          onClick={() => {
+            if (isSelected) openDayEditDialog(dayIso, sd);
+            else setSelectedDay(dayIso);
+          }}
+          style={{
+            border: 'none',
+            background: '#ffffff',
+            display: 'flex',
+            flexDirection: 'column',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            padding: '10px 4px 0 4px',
+            cursor: 'pointer',
+            position: 'relative',
+          }}
+        >
+          <div style={{ textAlign: 'center' }}>
+            <div style={{ fontSize: 16, fontWeight: 600, color: '#5e5873' }}>
+              {DAY_NAMES[idx]}
+            </div>
+            <div style={{ fontSize: 13, color: '#6e6b7b', marginTop: 1 }}>
+              {formatDateAU(dayIso)}
+            </div>
+            {sd?.note && (
+              <div style={{ fontSize: 13, color: '#f9496c', fontWeight: 500, marginTop: 2 }}>
+                {sd.note}
+              </div>
+            )}
+          </div>
+          <div
+            style={{
+              height: 5,
+              width: '100%',
+              marginTop: 6,
+              background: isSelected ? '#0F60FF' : 'transparent',
+            }}
+          />
+        </button>
+      );
+    });
+
+  const renderShiftCard = (seg: ShiftSegment, dayIso: string, idx: number) => {
+    const sParts = format12HourParts(seg.startTime);
+    const eParts = format12HourParts(seg.endTime);
+    const editable = canEditSegment(seg);
+    const empName = getDisplayName({
+      first_name: seg.shift.first_name || 'Staff',
+      last_name: seg.shift.last_name || '',
+      nickname: seg.shift.nickname ?? null,
+    });
+    return (
+      <div
+        key={`${seg.shift.shiftID}-${dayIso}-${idx}`}
+        onClick={() => {
+          if (!editable) return;
+          setEditingSeg(seg);
+          setShiftForm({
+            userID: seg.shift.userID,
+            shiftStartDate: seg.displayDate,
+            shiftStartTime: seg.shift.shiftStartTime,
+            shiftEndTime: seg.shift.shiftEndTime,
+            tenMinBreaks: String(seg.shift.tenMinBreaks || 0),
+            thirtyMinBreaks: String(seg.shift.thirtyMinBreaks || 0),
+            repeating: Boolean(seg.shift.repeating),
+            repeatValue: String(
+              seg.shift.daysPerRepeat && seg.shift.daysPerRepeat % 7 === 0
+                ? seg.shift.daysPerRepeat / 7
+                : Math.max(1, seg.shift.daysPerRepeat || 1)
+            ),
+            repeatUnit:
+              seg.shift.daysPerRepeat && seg.shift.daysPerRepeat % 7 === 0 ? 'Weeks' : 'Days',
+          });
+          setDrawerOpen(true);
+        }}
+        style={{
+          position: 'relative',
+          background: '#ffffff',
+          borderRadius: 8,
+          boxShadow: '0 2px 8px rgba(0, 0, 0, 0.1)',
+          padding: '10px 12px',
+          cursor: editable ? 'pointer' : 'default',
+          transition: 'transform 100ms ease, box-shadow 100ms ease',
+          overflow: 'hidden',
+          flexShrink: 0,
+        }}
+        onMouseEnter={(e) => {
+          if (!editable) return;
+          e.currentTarget.style.transform = 'translateY(-2px)';
+          e.currentTarget.style.boxShadow = '0 5px 14px rgba(0, 0, 0, 0.16)';
+        }}
+        onMouseLeave={(e) => {
+          e.currentTarget.style.transform = 'none';
+          e.currentTarget.style.boxShadow = '0 2px 8px rgba(0, 0, 0, 0.1)';
+        }}
+      >
+        {/* Top: Circular 32px avatar + Name + Role (matching ShiftCard.fxml & comp-shift-card.png) */}
+        <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+          <div
+            style={{
+              width: 32,
+              height: 32,
+              borderRadius: '50%',
+              background: seg.shift.profileBG || '#37474F',
+              color: seg.shift.profileText || '#FFFFFF',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              fontWeight: 500,
+              fontSize: 16,
+              flexShrink: 0,
+            }}
+          >
+            {(seg.shift.first_name || 'S').charAt(0).toUpperCase()}
+          </div>
+          <div style={{ minWidth: 0 }}>
+            <div
+              style={{
+                fontSize: 15,
+                fontWeight: 600,
+                lineHeight: 1.25,
+                color: seg.modifiedFields?.user ? '#d32f2f' : '#5e5873',
+                overflow: 'hidden',
+                textOverflow: 'ellipsis',
+                whiteSpace: 'nowrap',
+              }}
+            >
+              {empName}
+            </div>
+            <div
+              style={{
+                fontSize: 13,
+                fontWeight: 400,
+                lineHeight: 1.25,
+                color: '#6e6b7b',
+                overflow: 'hidden',
+                textOverflow: 'ellipsis',
+                whiteSpace: 'nowrap',
+              }}
+            >
+              {seg.shift.role || ''}
+            </div>
+          </div>
+        </div>
+
+        <div style={{ height: 1, background: '#B2BAC9', margin: '8px 0' }} />
+
+        {/* Bottom: Clock SVG + Montserrat Regular time + superscript AM/PM (matching ShiftCard.css) */}
+        <div style={{ display: 'flex', alignItems: 'center', gap: 6, color: '#5e5873' }}>
+          <FxIcon.Roster size={18} color="#5e5873" />
+          <span
+            style={{
+              fontSize: 'clamp(16px, 1.2vw, 20px)',
+              fontWeight: 400,
+              letterSpacing: '-0.02em',
+              whiteSpace: 'nowrap',
+            }}
+          >
+            <span style={{ color: seg.modifiedFields?.startTime ? '#d32f2f' : undefined }}>
+              {sParts.time}
+              <sup style={{ fontSize: 8.5, fontWeight: 500, marginLeft: 1 }}>{sParts.ampm}</sup>
+            </span>
+            {' - '}
+            <span style={{ color: seg.modifiedFields?.endTime ? '#d32f2f' : undefined }}>
+              {eParts.time}
+              <sup style={{ fontSize: 8.5, fontWeight: 500, marginLeft: 1 }}>{eParts.ampm}</sup>
+            </span>
+          </span>
+        </div>
+
+        {/* On Leave overlay matching ShiftCard.fxml (#blurBG + #leaveLabel #c75820) */}
+        {seg.onLeave && (
+          <div
+            style={{
+              position: 'absolute',
+              inset: 0,
+              background: 'rgba(255, 255, 255, 0.65)',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              pointerEvents: 'none',
+            }}
+          >
+            <span
+              style={{
+                fontSize: 22,
+                fontWeight: 600,
+                color: '#c75820',
+                textShadow: '0 0 8px rgba(255,255,255,0.95)',
+              }}
+            >
+              On Leave
+            </span>
+          </div>
+        )}
+      </div>
+    );
+  };
+
+  const selectedDayIdx = Math.max(0, weekDates.indexOf(selectedDay));
+  const selectedDaySpecial = specialDates.find((x) => x.eventDate === selectedDay);
+  const selectedDaySegments = useMemo(
+    () => (isMobile ? expandShiftsForDay(selectedDay, shifts, modifications, leaves) : []),
+    [isMobile, selectedDay, shifts, modifications, leaves]
+  );
+
   return (
     <div className="fx-page" style={{ overflow: 'hidden' }}>
       {/* Combined Header Card: Week Picker + Action Buttons + 7 RosterDayCards (matching 08-roster.png) */}
       <div className="fx-card" style={{ overflow: 'visible', flexShrink: 0 }}>
         <div
+          className="fx-roster-toolbar"
           style={{
-            background: '#F3F2F7',
-            borderRadius: '6px 6px 0 0',
-            padding: '10px 18px',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            flexWrap: 'wrap',
-            gap: 12,
+            borderRadius: isTablet ? 6 : '6px 6px 0 0',
           }}
         >
-          <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+          <div className="fx-filter-bar-left">
             <span className="fx-month-label">NOW SHOWING THE WEEK OF:</span>
-            <MfxDatePicker
-              compact
-              value={mondayIso}
-              onChange={(d) => {
-                if (d) setCurrentDate(getMondayOfWeek(d));
-              }}
-            />
-            <button
-              type="button"
-              className="mfx-btn-subtle"
-              aria-label="Previous week"
-              onClick={() => setCurrentDate(addDaysIso(mondayIso, -7))}
-              style={{ fontSize: 16, fontWeight: 600 }}
-            >
-              &lt;
-            </button>
-            <button
-              type="button"
-              className="mfx-btn-subtle"
-              aria-label="Next week"
-              onClick={() => setCurrentDate(addDaysIso(mondayIso, 7))}
-              style={{ fontSize: 16, fontWeight: 600 }}
-            >
-              &gt;
-            </button>
-            <button
-              type="button"
-              className="mfx-btn mfx-btn-today"
-              onClick={() => setCurrentDate(new Date().toISOString().slice(0, 10))}
-            >
-              TODAY
-            </button>
-            {loading && <span className="mfx-spinner" />}
+            <div className="fx-date-nav-controls">
+              <MfxDatePicker
+                compact
+                value={isMobile ? selectedDay : mondayIso}
+                onChange={(d) => {
+                  if (!d) return;
+                  if (isMobile) {
+                    setSelectedDay(d);
+                    setCurrentDate(d);
+                  } else {
+                    const mon = getMondayOfWeek(d);
+                    setCurrentDate(mon);
+                    setSelectedDay(d);
+                  }
+                }}
+              />
+              <button
+                type="button"
+                className="mfx-btn-subtle fx-month-nav-btn"
+                aria-label={isMobile ? 'Previous day' : 'Previous week'}
+                onClick={() => {
+                  if (isMobile) {
+                    const prev = addDaysIso(selectedDay, -1);
+                    setSelectedDay(prev);
+                    setCurrentDate(prev);
+                  } else {
+                    setCurrentDate(addDaysIso(mondayIso, -7));
+                  }
+                }}
+              >
+                &lt;
+              </button>
+              <button
+                type="button"
+                className="mfx-btn-subtle fx-month-nav-btn"
+                aria-label={isMobile ? 'Next day' : 'Next week'}
+                onClick={() => {
+                  if (isMobile) {
+                    const next = addDaysIso(selectedDay, 1);
+                    setSelectedDay(next);
+                    setCurrentDate(next);
+                  } else {
+                    setCurrentDate(addDaysIso(mondayIso, 7));
+                  }
+                }}
+              >
+                &gt;
+              </button>
+              <button
+                type="button"
+                className="mfx-btn mfx-btn-today"
+                onClick={() => {
+                  const todayIso = getLocalTodayIso();
+                  setSelectedDay(todayIso);
+                  setCurrentDate(todayIso);
+                }}
+              >
+                TODAY
+              </button>
+              {loading && <span className="mfx-spinner" />}
+            </div>
           </div>
 
-          <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+          <div className="fx-filter-bar-right">
             {canExport && (
               <button
                 type="button"
@@ -589,240 +897,158 @@ export function RosterPage() {
           </div>
         </div>
 
-        {/* 7-column RosterDayCard strip */}
-        <div
-          style={{
-            display: 'grid',
-            gridTemplateColumns: 'repeat(7, minmax(0, 1fr))',
-            background: '#ffffff',
-            borderRadius: '0 0 6px 6px',
-            minHeight: 74,
-          }}
-        >
-          {weekDates.map((dayIso, idx) => {
-            const sd = specialDates.find((x) => x.eventDate === dayIso);
-            const isSelected = selectedDay === dayIso;
-            return (
-              <button
-                key={dayIso}
-                type="button"
-                onClick={() => {
-                  if (isSelected) openDayEditDialog(dayIso, sd);
-                  else setSelectedDay(dayIso);
-                }}
-                style={{
-                  border: 'none',
-                  background: '#ffffff',
-                  display: 'flex',
-                  flexDirection: 'column',
-                  alignItems: 'center',
-                  justifyContent: 'space-between',
-                  padding: '10px 4px 0 4px',
-                  cursor: 'pointer',
-                  position: 'relative',
-                }}
-              >
-                <div style={{ textAlign: 'center' }}>
-                  <div style={{ fontSize: 16, fontWeight: 600, color: '#5e5873' }}>
-                    {DAY_NAMES[idx]}
-                  </div>
-                  <div style={{ fontSize: 13, color: '#6e6b7b', marginTop: 1 }}>
-                    {formatDateAU(dayIso)}
-                  </div>
-                  {sd?.note && (
-                    <div style={{ fontSize: 13, color: '#f9496c', fontWeight: 500, marginTop: 2 }}>
-                      {sd.note}
-                    </div>
+        {/* Desktop: 7-column RosterDayCard strip */}
+        {isDesktop && (
+          <div
+            style={{
+              display: 'grid',
+              gridTemplateColumns: 'repeat(7, minmax(0, 1fr))',
+              background: '#ffffff',
+              borderRadius: '0 0 6px 6px',
+              minHeight: 74,
+            }}
+          >
+            {renderDayHeaderButtons()}
+          </div>
+        )}
+
+        {/* Mobile: 7-pill MON..SUN strip (double-tap or long-press a day to show Edit Day action) */}
+        {isMobile && (
+          <>
+            <div className="fx-roster-mobile-strip">
+              {weekDates.map((dayIso, idx) => {
+                const sd = specialDates.find((x) => x.eventDate === dayIso);
+                const isSelected = selectedDay === dayIso;
+                return (
+                  <button
+                    key={dayIso}
+                    type="button"
+                    className={`fx-roster-day-pill${isSelected ? ' active' : ''}`}
+                    aria-pressed={isSelected}
+                    onPointerDown={() => handleMobileDayPointerDown(dayIso)}
+                    onPointerUp={clearLongPress}
+                    onPointerLeave={clearLongPress}
+                    onPointerCancel={clearLongPress}
+                    onClick={() => handleMobileDayClick(dayIso)}
+                    onDoubleClick={() => handleMobileDayDoubleClick(dayIso)}
+                  >
+                    <span className="day-abbr">{DAY_NAMES[idx].slice(0, 3)}</span>
+                    <span className="day-num">{Number(dayIso.slice(8, 10))}</span>
+                    {sd?.note && <span className="day-note-dot" aria-hidden="true" />}
+                  </button>
+                );
+              })}
+            </div>
+
+            {dayEditPromptIso === selectedDay && canEditHolidays ? (
+              <div className="fx-roster-day-action-bar">
+                <div style={{ minWidth: 0 }}>
+                  <span style={{ fontSize: 13, fontWeight: 600, color: '#5e5873' }}>
+                    {DAY_NAMES[selectedDayIdx]}, {formatDateAU(selectedDay)}
+                  </span>
+                  {selectedDaySpecial?.note && (
+                    <span style={{ fontSize: 12, fontWeight: 500, color: '#f9496c', marginLeft: 8 }}>
+                      {selectedDaySpecial.note}
+                    </span>
                   )}
                 </div>
-                <div
-                  style={{
-                    height: 5,
-                    width: '100%',
-                    marginTop: 6,
-                    background: isSelected ? '#0F60FF' : 'transparent',
-                  }}
-                />
-              </button>
-            );
-          })}
-        </div>
-      </div>
-
-      {/* 7-column ShiftCard Grid */}
-      <div style={{ flex: 1, overflowY: 'auto', paddingBottom: 70 }}>
-        <div
-          style={{
-            display: 'grid',
-            gridTemplateColumns: 'repeat(7, minmax(160px, 1fr))',
-            gap: 10,
-            minWidth: 1120,
-          }}
-        >
-          {weekDates.map((dayIso) => {
-            const segments = expandShiftsForDay(dayIso, shifts, modifications, leaves);
-            return (
-              <div key={dayIso} style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-                {segments.map((seg, idx) => {
-                  const sParts = format12HourParts(seg.startTime);
-                  const eParts = format12HourParts(seg.endTime);
-                  const editable = canEditSegment(seg);
-                  const empName = getDisplayName({
-                    first_name: seg.shift.first_name || 'Staff',
-                    last_name: seg.shift.last_name || '',
-                    nickname: seg.shift.nickname ?? null,
-                  });
-                  return (
-                    <div
-                      key={`${seg.shift.shiftID}-${dayIso}-${idx}`}
-                      onClick={() => {
-                        if (!editable) return;
-                        setEditingSeg(seg);
-                        setShiftForm({
-                          userID: seg.shift.userID,
-                          shiftStartDate: seg.displayDate,
-                          shiftStartTime: seg.shift.shiftStartTime,
-                          shiftEndTime: seg.shift.shiftEndTime,
-                          tenMinBreaks: String(seg.shift.tenMinBreaks || 0),
-                          thirtyMinBreaks: String(seg.shift.thirtyMinBreaks || 0),
-                          repeating: Boolean(seg.shift.repeating),
-                          repeatValue: String(
-                            seg.shift.daysPerRepeat && seg.shift.daysPerRepeat % 7 === 0
-                              ? seg.shift.daysPerRepeat / 7
-                              : Math.max(1, seg.shift.daysPerRepeat || 1)
-                          ),
-                          repeatUnit:
-                            seg.shift.daysPerRepeat && seg.shift.daysPerRepeat % 7 === 0 ? 'Weeks' : 'Days',
-                        });
-                        setDrawerOpen(true);
-                      }}
-                      style={{
-                        position: 'relative',
-                        background: '#ffffff',
-                        borderRadius: 8,
-                        boxShadow: '0 2px 8px rgba(0, 0, 0, 0.1)',
-                        padding: '10px 12px',
-                        cursor: editable ? 'pointer' : 'default',
-                        transition: 'transform 100ms ease, box-shadow 100ms ease',
-                        overflow: 'hidden',
-                      }}
-                      onMouseEnter={(e) => {
-                        if (!editable) return;
-                        e.currentTarget.style.transform = 'translateY(-2px)';
-                        e.currentTarget.style.boxShadow = '0 5px 14px rgba(0, 0, 0, 0.16)';
-                      }}
-                      onMouseLeave={(e) => {
-                        e.currentTarget.style.transform = 'none';
-                        e.currentTarget.style.boxShadow = '0 2px 8px rgba(0, 0, 0, 0.1)';
-                      }}
-                    >
-                      {/* Top: Circular 32px avatar + Name + Role (matching ShiftCard.fxml & comp-shift-card.png) */}
-                      <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                        <div
-                          style={{
-                            width: 32,
-                            height: 32,
-                            borderRadius: '50%',
-                            background: seg.shift.profileBG || '#37474F',
-                            color: seg.shift.profileText || '#FFFFFF',
-                            display: 'flex',
-                            alignItems: 'center',
-                            justifyContent: 'center',
-                            fontWeight: 500,
-                            fontSize: 16,
-                            flexShrink: 0,
-                          }}
-                        >
-                          {(seg.shift.first_name || 'S').charAt(0).toUpperCase()}
-                        </div>
-                        <div style={{ minWidth: 0 }}>
-                          <div
-                            style={{
-                              fontSize: 15,
-                              fontWeight: 600,
-                              lineHeight: 1.25,
-                              color: seg.modifiedFields?.user ? '#d32f2f' : '#5e5873',
-                              overflow: 'hidden',
-                              textOverflow: 'ellipsis',
-                              whiteSpace: 'nowrap',
-                            }}
-                          >
-                            {empName}
-                          </div>
-                          <div
-                            style={{
-                              fontSize: 13,
-                              fontWeight: 400,
-                              lineHeight: 1.25,
-                              color: '#6e6b7b',
-                              overflow: 'hidden',
-                              textOverflow: 'ellipsis',
-                              whiteSpace: 'nowrap',
-                            }}
-                          >
-                            {seg.shift.role || ''}
-                          </div>
-                        </div>
-                      </div>
-
-                      <div style={{ height: 1, background: '#B2BAC9', margin: '8px 0' }} />
-
-                      {/* Bottom: Clock SVG + Montserrat Regular time + superscript AM/PM (matching ShiftCard.css) */}
-                      <div style={{ display: 'flex', alignItems: 'center', gap: 6, color: '#5e5873' }}>
-                        <FxIcon.Roster size={18} color="#5e5873" />
-                        <span
-                          style={{
-                            fontSize: 'clamp(16px, 1.2vw, 20px)',
-                            fontWeight: 400,
-                            letterSpacing: '-0.02em',
-                            whiteSpace: 'nowrap',
-                          }}
-                        >
-                          <span style={{ color: seg.modifiedFields?.startTime ? '#d32f2f' : undefined }}>
-                            {sParts.time}
-                            <sup style={{ fontSize: 8.5, fontWeight: 500, marginLeft: 1 }}>{sParts.ampm}</sup>
-                          </span>
-                          {' - '}
-                          <span style={{ color: seg.modifiedFields?.endTime ? '#d32f2f' : undefined }}>
-                            {eParts.time}
-                            <sup style={{ fontSize: 8.5, fontWeight: 500, marginLeft: 1 }}>{eParts.ampm}</sup>
-                          </span>
-                        </span>
-                      </div>
-
-                      {/* On Leave overlay matching ShiftCard.fxml (#blurBG + #leaveLabel #c75820) */}
-                      {seg.onLeave && (
-                        <div
-                          style={{
-                            position: 'absolute',
-                            inset: 0,
-                            background: 'rgba(255, 255, 255, 0.65)',
-                            display: 'flex',
-                            alignItems: 'center',
-                            justifyContent: 'center',
-                            pointerEvents: 'none',
-                          }}
-                        >
-                          <span
-                            style={{
-                              fontSize: 22,
-                              fontWeight: 600,
-                              color: '#c75820',
-                              textShadow: '0 0 8px rgba(255,255,255,0.95)',
-                            }}
-                          >
-                            On Leave
-                          </span>
-                        </div>
-                      )}
-                    </div>
-                  );
-                })}
+                <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexShrink: 0 }}>
+                  <button
+                    type="button"
+                    className="mfx-btn mfx-btn-primary"
+                    style={{ height: 32, padding: '0 12px', fontSize: 12.5 }}
+                    onClick={() => {
+                      setDayEditPromptIso(null);
+                      openDayEditDialog(selectedDay, selectedDaySpecial);
+                    }}
+                  >
+                    Edit Day
+                  </button>
+                  <button
+                    type="button"
+                    className="mfx-btn-subtle"
+                    aria-label="Dismiss edit day bar"
+                    style={{ width: 30, height: 30, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', padding: 0 }}
+                    onClick={() => setDayEditPromptIso(null)}
+                  >
+                    <FxIcon.Close size={13} />
+                  </button>
+                </div>
               </div>
-            );
-          })}
-        </div>
+            ) : (
+              selectedDaySpecial?.note && (
+                <div className="fx-roster-mobile-note-bar">{selectedDaySpecial.note}</div>
+              )
+            )}
+          </>
+        )}
       </div>
+
+      {/* Desktop: exact 7-column ShiftCard Grid */}
+      {isDesktop && (
+        <div style={{ flex: 1, overflowY: 'auto', paddingBottom: 70 }}>
+          <div
+            style={{
+              display: 'grid',
+              gridTemplateColumns: 'repeat(7, minmax(160px, 1fr))',
+              gap: 10,
+              minWidth: 1120,
+            }}
+          >
+            {weekDates.map((dayIso) => {
+              const segments = expandShiftsForDay(dayIso, shifts, modifications, leaves);
+              return (
+                <div key={dayIso} style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+                  {segments.map((seg, idx) => renderShiftCard(seg, dayIso, idx))}
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
+      {/* Tablet: unified horizontal-scroll board with sticky day headers aligned over shift columns */}
+      {isTablet && (
+        <div className="fx-roster-board-wrap">
+          <div className="fx-roster-board-inner">
+            <div className="fx-roster-day-header-grid" style={{ columnGap: 10 }}>
+              {renderDayHeaderButtons()}
+            </div>
+            <div className="fx-roster-shift-grid">
+              {weekDates.map((dayIso) => {
+                const segments = expandShiftsForDay(dayIso, shifts, modifications, leaves);
+                return (
+                  <div key={dayIso} style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+                    {segments.map((seg, idx) => renderShiftCard(seg, dayIso, idx))}
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Mobile: single-column shift list */}
+      {isMobile && (
+        <div className="fx-roster-mobile-list">
+          {selectedDaySegments.length === 0 ? (
+            <div
+              className="fx-card"
+              style={{
+                padding: '28px 16px',
+                alignItems: 'center',
+                justifyContent: 'center',
+                color: 'var(--alpha-text)',
+                fontSize: 13.5,
+              }}
+            >
+              No shifts scheduled for this day
+            </div>
+          ) : (
+            selectedDaySegments.map((seg, idx) => renderShiftCard(seg, selectedDay, idx))
+          )}
+        </div>
+      )}
 
       {/* Circular + FAB */}
       {canEditAny && (
@@ -876,7 +1102,7 @@ export function RosterPage() {
           onChange={(d) => setShiftForm((f) => ({ ...f, shiftStartDate: d || f.shiftStartDate }))}
         />
 
-        <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) minmax(0, 1fr)', gap: 10 }}>
+        <div className="fx-drawer-grid-2">
           <TimePickerInput
             label="Start Time"
             value={shiftForm.shiftStartTime}
@@ -893,7 +1119,7 @@ export function RosterPage() {
           Breaks
         </div>
 
-        <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) minmax(0, 1fr)', gap: 10 }}>
+        <div className="fx-drawer-grid-2">
           <div className="mfx-field">
             <label className="mfx-field-label">10min Breaks (Paid)</label>
             <div className="mfx-input-wrap">
@@ -929,7 +1155,7 @@ export function RosterPage() {
         </label>
 
         {shiftForm.repeating && (
-          <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) minmax(0, 1fr)', gap: 10 }}>
+          <div className="fx-drawer-grid-2">
             <div className="mfx-field">
               <label className="mfx-field-label">Repeat every...</label>
               <div className="mfx-input-wrap">

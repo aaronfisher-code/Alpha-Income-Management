@@ -255,6 +255,7 @@
   flex-wrap: wrap;
   gap: 12px;
   min-height: 58px;
+  flex-shrink: 0;
 }
 
 .fx-filter-bar-left {
@@ -373,6 +374,7 @@
   border: 1px solid transparent;
   transition: background-color 120ms ease, box-shadow 120ms ease, border-color 120ms ease;
   white-space: nowrap;
+  flex-shrink: 0;
 }
 
 .mfx-btn:disabled {
@@ -955,6 +957,10 @@
   gap: 14px;
 }
 
+.fx-drawer-body > * {
+  flex-shrink: 0;
+}
+
 /* CloseableDialogPane (GemsFX modal overlay) */
 .fx-dialog-backdrop {
   position: fixed;
@@ -1525,42 +1531,4 @@
 .fx-sheet-input.yellow {
   background: #ffff00;
   font-weight: 600;
-}
-
-/* Responsive support for mobile/tablet browser access */
-@media (max-width: 900px) {
-  .fx-topbar {
-    left: 0;
-    padding: 0 12px;
-  }
-  .fx-mobile-menu-btn {
-    display: inline-flex;
-  }
-  .fx-store-combo {
-    min-width: 160px;
-    width: auto;
-    flex: 1;
-    max-width: 240px;
-  }
-  .fx-user-name {
-    display: none;
-  }
-  .fx-sidebar {
-    transform: translateX(-100%);
-    width: var(--sidebar-expanded-w);
-    transition: transform 200ms ease;
-  }
-  .fx-sidebar.mobile-open {
-    transform: translateX(0);
-  }
-  .fx-sidebar.mobile-open .fx-sidebar-logo-text,
-  .fx-sidebar.mobile-open .fx-sidebar-btn-label {
-    opacity: 1;
-  }
-  .fx-content-pane {
-    left: 0;
-  }
-  .fx-page {
-    padding: 12px;
-  }
 }

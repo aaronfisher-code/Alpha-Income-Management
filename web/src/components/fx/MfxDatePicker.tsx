@@ -34,6 +34,7 @@ export function MfxDatePicker({
   const [text, setText] = useState(formatDateAU(value));
   const [open, setOpen] = useState(false);
   const [alignRight, setAlignRight] = useState(false);
+  const [shiftX, setShiftX] = useState(0);
   const [openUp, setOpenUp] = useState(false);
   const initialDate = value ? new Date(`${value}T00:00:00Z`) : new Date();
   const [viewYear, setViewYear] = useState(initialDate.getUTCFullYear());
@@ -47,9 +48,19 @@ export function MfxDatePicker({
         const rect = wrapRef.current.getBoundingClientRect();
         const containerRight =
           wrapRef.current.closest('.fx-drawer')?.getBoundingClientRect().right ?? window.innerWidth;
-        const popW = 274;
-        const popH = 264;
-        setAlignRight(rect.left + popW > containerRight - 18 && rect.right - popW >= 12);
+        const isMobile = window.innerWidth <= 767;
+        const popW = isMobile
+          ? Math.min(Math.max(rect.width, 340), window.innerWidth - 24)
+          : Math.min(274, window.innerWidth - 24);
+        const popH = isMobile ? 350 : 264;
+        const shouldAlignRight = rect.left + popW > containerRight - 18 && rect.right - popW >= 12;
+        setAlignRight(shouldAlignRight);
+        if (!shouldAlignRight && rect.left + popW > window.innerWidth - 12) {
+          const clampedLeft = Math.max(12, window.innerWidth - 12 - popW);
+          setShiftX(clampedLeft - rect.left);
+        } else {
+          setShiftX(0);
+        }
         setOpenUp(rect.bottom + popH > window.innerHeight - 12 && rect.top > popH + 12);
       }
       return next;
@@ -145,8 +156,9 @@ export function MfxDatePicker({
         <div
           className="fx-popover fx-cal-popover"
           style={{
+            maxWidth: 'calc(100vw - 24px)',
             ...(openUp ? { bottom: 'calc(100% + 6px)', top: 'auto' } : { top: 'calc(100% + 6px)', bottom: 'auto' }),
-            ...(alignRight ? { right: 0, left: 'auto' } : { left: 0, right: 'auto' }),
+            ...(alignRight ? { right: 0, left: 'auto' } : { left: shiftX, right: 'auto' }),
           }}
         >
           <div className="fx-cal-header">

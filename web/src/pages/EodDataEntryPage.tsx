@@ -1,15 +1,14 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useAuth } from '../shell/AuthContext';
 import { eodApi, leaveApi, rosterApi, tillReportApi, zDataApi } from '../api/services';
 import { PERMISSIONS, hasPermission } from '../domain/permissions';
 import { computeRosterSummary, formatDateAU, getMonthDates } from '../domain/rosterUtils';
 import { calculateTillBalances, formatCurrency } from '../domain/tillBalance';
 import { buildXeroEodCsv, triggerBrowserDownload } from '../domain/xeroExporter';
-import { parseTillReportExcelFiles } from '../domain/excelImporter';
 import { MonthYearSelector } from '../components/fx/MonthYearSelector';
 import { SlideOverDrawer } from '../components/fx/SlideOverDrawer';
 import { useDialogPane } from '../components/fx/CloseableDialogPane';
-import { FxIcon } from '../components/fx/Icons';
+import { useViewportTier } from '../components/fx/useViewport';
 import type { EODDataPoint, TillReportDataPoint } from '../types/domain';
 
 const NUM_RE = /^-?\d*(\.\d{0,2})?$/;
@@ -22,7 +21,10 @@ const INT_RE = /^\d*$/;
 export function EodDataEntryPage() {
   const { user, currentStore, currentDate, setCurrentDate, config } = useAuth();
   const dialogPane = useDialogPane();
-  const fileInputRef = useRef<HTMLInputElement>(null);
+  const tier = useViewportTier();
+  const isDesktop = tier === 'desktop';
+  const isTablet = tier === 'tablet';
+  const isMobile = tier === 'mobile';
 
   const yearMonth = currentDate.slice(0, 7);
   const canEdit = hasPermission(user, PERMISSIONS.EOD_EDIT);
@@ -153,7 +155,7 @@ export function EodDataEntryPage() {
 
   const refreshSingleDayTill = useCallback(
     async (dateIso: string) => {
-      if (!currentStore || !config.zLiveEnabled) return;
+      if (!currentStore) return;
       setRefreshingDay(true);
       setTillStatusMsg('Refreshing live Z till data...');
       try {
@@ -180,7 +182,7 @@ export function EodDataEntryPage() {
         setRefreshingDay(false);
       }
     },
-    [currentStore, config.zLiveEnabled]
+    [currentStore]
   );
 
   const openEditDrawer = (row: EODDataPoint) => {
@@ -270,28 +272,6 @@ export function EodDataEntryPage() {
     }
   };
 
-  const handleImportExcel = async (files: FileList | null) => {
-    if (!files || files.length === 0 || !currentStore) return;
-    try {
-      const parsed = await parseTillReportExcelFiles(
-        Array.from(files),
-        currentStore.storeID,
-        editingRow?.date || `${yearMonth}-01`
-      );
-      if (parsed.length === 0) {
-        await dialogPane.showWarning('Import EOD files', 'No till report rows were found in the selected file(s).');
-        return;
-      }
-      await tillReportApi.importRows(parsed);
-      await dialogPane.showInfo('Import complete', `Imported ${parsed.length} till report rows.`);
-      await loadMonth();
-    } catch (err) {
-      await dialogPane.showError('Import failed', err);
-    } finally {
-      if (fileInputRef.current) fileInputRef.current.value = '';
-    }
-  };
-
   const handleExportXero = async () => {
     if (!currentStore) return;
     setLoading(true);
@@ -340,71 +320,154 @@ export function EodDataEntryPage() {
       />
 
       <div className="fx-card" style={{ flex: 1, overflow: 'hidden' }}>
-        <div style={{ padding: '16px 20px 12px 20px' }}>
+        <div style={{ padding: isMobile ? '12px 14px 10px 14px' : '16px 20px 12px 20px' }}>
           <h2 className="fx-table-header">End of Day Values:</h2>
           {canEdit && (
             <p className="fx-table-subheader">
-              Double click on a row to edit; live Z till data loads automatically
+              {isDesktop
+                ? 'Double click on a row to edit; live Z till data loads automatically'
+                : isTablet
+                  ? 'Tap a row to edit; live Z till data loads automatically'
+                  : 'Tap a day to edit; live Z till data loads automatically'}
             </p>
           )}
         </div>
 
-        <div className="fx-table-wrap flush">
-          <table className="fx-table fx-table-fill">
-            <thead>
-              <tr>
-                <th style={{ minWidth: 80 }}>DATE</th>
-                <th>CASH</th>
-                <th>EFTPOS</th>
-                <th>AMEX</th>
-                <th>{'GOOGLE\nSQUARE'}</th>
-                <th>CHEQUE</th>
-                <th>MEDSCHECKS</th>
-                <th>{'STOCK ON\nHAND'}</th>
-                <th>{'SCRIPTS ON\nFILE'}</th>
-                <th>SMS PATIENTS</th>
-                <th>TILL BALANCE</th>
-                <th>{'RUNNING TILL\nBALANCE'}</th>
-                <th className="fx-col-fill">NOTES</th>
-              </tr>
-            </thead>
-            <tbody>
+        {isMobile ? (
+          <div className="fx-eod-mobile-wrap">
+            <div className="fx-eod-mobile-list">
               {rows.map((r) => {
                 const isClosed = (dayDurations.get(r.date) ?? 0) === 0;
                 const tillText = r.tillTakingsAvailable ? formatCurrency(r.tillBalance) : '—';
                 const runText = r.runningTillBalanceAvailable ? formatCurrency(r.runningTillBalance) : '—';
+                const otherTotal = r.amexAmount + r.googleSquareAmount + r.chequeAmount;
+                const tillAlert = Boolean(r.tillTakingsAvailable && r.tillBalance < 0);
+                const runAlert = Boolean(r.runningTillBalanceAvailable && r.runningTillBalance < 0);
                 return (
-                  <tr
+                  <div
                     key={r.date}
-                    className={isClosed ? 'closed-day' : undefined}
-                    style={{ cursor: canEdit ? 'pointer' : 'default' }}
-                    onDoubleClick={() => openEditDrawer(r)}
+                    className={`fx-eod-mobile-row${canEdit ? ' interactive' : ''}${isClosed ? ' closed-day' : ''}`}
+                    role={canEdit ? 'button' : undefined}
+                    tabIndex={canEdit ? 0 : undefined}
+                    onClick={() => openEditDrawer(r)}
+                    onKeyDown={(e) => {
+                      if (canEdit && (e.key === 'Enter' || e.key === ' ')) {
+                        e.preventDefault();
+                        openEditDrawer(r);
+                      }
+                    }}
                   >
-                    <td>{formatDateAU(r.date)}</td>
-                    <td>{r.existsInDB ? formatCurrency(r.cashAmount) : ''}</td>
-                    <td>{r.existsInDB ? formatCurrency(r.eftposAmount) : ''}</td>
-                    <td>{r.existsInDB ? formatCurrency(r.amexAmount) : ''}</td>
-                    <td>{r.existsInDB ? formatCurrency(r.googleSquareAmount) : ''}</td>
-                    <td>{r.existsInDB ? formatCurrency(r.chequeAmount) : ''}</td>
-                    <td>{r.existsInDB ? r.medschecks : ''}</td>
-                    <td>{r.existsInDB ? formatCurrency(r.stockOnHandAmount) : ''}</td>
-                    <td>{r.existsInDB ? r.scriptsOnFile : ''}</td>
-                    <td>{r.existsInDB ? r.smsPatients : ''}</td>
-                    <td className={r.tillTakingsAvailable && r.tillBalance < 0 ? 'negative' : undefined}>
-                      {tillText}
-                    </td>
-                    <td className={r.runningTillBalanceAvailable && r.runningTillBalance < 0 ? 'negative' : undefined}>
-                      {runText}
-                    </td>
-                    <td className="fx-col-fill">
-                      {r.notes}
-                    </td>
-                  </tr>
+                    <div className="fx-eod-mobile-head">
+                      <div className="fx-eod-mobile-date-col">
+                        <span className="fx-eod-mobile-date">{formatDateAU(r.date)}</span>
+                        {isClosed && <span className="fx-eod-closed-tag">Closed</span>}
+                      </div>
+                      {r.existsInDB && r.scriptsOnFile > 0 && (
+                        <span className="fx-eod-scripts-tag">{r.scriptsOnFile.toLocaleString()} scripts</span>
+                      )}
+                    </div>
+
+                    {r.existsInDB && (
+                      <div className="fx-eod-takings-grid">
+                        <div className="fx-eod-taking-cell">
+                          <span className="fx-eod-taking-label">Cash</span>
+                          <span className="fx-eod-taking-val">{formatCurrency(r.cashAmount)}</span>
+                        </div>
+                        <div className="fx-eod-taking-cell">
+                          <span className="fx-eod-taking-label">EFTPOS</span>
+                          <span className="fx-eod-taking-val">{formatCurrency(r.eftposAmount)}</span>
+                        </div>
+                        <div className="fx-eod-taking-cell">
+                          <span className="fx-eod-taking-label">Other</span>
+                          <span className="fx-eod-taking-val">{formatCurrency(otherTotal)}</span>
+                        </div>
+                      </div>
+                    )}
+
+                    <div className="fx-eod-balance-strip">
+                      <div className="fx-eod-balance-cell" data-eod-col="till">
+                        <span className="fx-eod-balance-label">Till</span>
+                        <span
+                          className={`fx-eod-val${tillAlert ? ' alert' : !r.tillTakingsAvailable ? ' muted' : ''}`}
+                        >
+                          {tillText}
+                        </span>
+                      </div>
+                      <div className="fx-eod-balance-cell" data-eod-col="running">
+                        <span className="fx-eod-balance-label">Running</span>
+                        <span
+                          className={`fx-eod-val${runAlert ? ' alert' : !r.runningTillBalanceAvailable ? ' muted' : ''}`}
+                        >
+                          {runText}
+                        </span>
+                      </div>
+                    </div>
+
+                    {r.notes && <div className="fx-eod-mobile-note">{r.notes}</div>}
+                  </div>
                 );
               })}
-            </tbody>
-          </table>
-        </div>
+            </div>
+          </div>
+        ) : (
+          <div className="fx-table-wrap flush">
+            <table className={`fx-table fx-table-fill${isTablet ? ' fx-table-sticky-first' : ''}`}>
+              <thead>
+                <tr>
+                  <th style={{ minWidth: 80 }}>DATE</th>
+                  <th>CASH</th>
+                  <th>EFTPOS</th>
+                  <th>AMEX</th>
+                  <th>{'GOOGLE\nSQUARE'}</th>
+                  <th>CHEQUE</th>
+                  <th>MEDSCHECKS</th>
+                  <th>{'STOCK ON\nHAND'}</th>
+                  <th>{'SCRIPTS ON\nFILE'}</th>
+                  <th>SMS PATIENTS</th>
+                  <th>TILL BALANCE</th>
+                  <th>{'RUNNING TILL\nBALANCE'}</th>
+                  <th className="fx-col-fill">NOTES</th>
+                </tr>
+              </thead>
+              <tbody>
+                {rows.map((r) => {
+                  const isClosed = (dayDurations.get(r.date) ?? 0) === 0;
+                  const tillText = r.tillTakingsAvailable ? formatCurrency(r.tillBalance) : '—';
+                  const runText = r.runningTillBalanceAvailable ? formatCurrency(r.runningTillBalance) : '—';
+                  return (
+                    <tr
+                      key={r.date}
+                      className={isClosed ? 'closed-day' : undefined}
+                      style={{ cursor: canEdit ? 'pointer' : 'default' }}
+                      onClick={isTablet ? () => openEditDrawer(r) : undefined}
+                      onDoubleClick={() => openEditDrawer(r)}
+                    >
+                      <td>{formatDateAU(r.date)}</td>
+                      <td>{r.existsInDB ? formatCurrency(r.cashAmount) : ''}</td>
+                      <td>{r.existsInDB ? formatCurrency(r.eftposAmount) : ''}</td>
+                      <td>{r.existsInDB ? formatCurrency(r.amexAmount) : ''}</td>
+                      <td>{r.existsInDB ? formatCurrency(r.googleSquareAmount) : ''}</td>
+                      <td>{r.existsInDB ? formatCurrency(r.chequeAmount) : ''}</td>
+                      <td>{r.existsInDB ? r.medschecks : ''}</td>
+                      <td>{r.existsInDB ? formatCurrency(r.stockOnHandAmount) : ''}</td>
+                      <td>{r.existsInDB ? r.scriptsOnFile : ''}</td>
+                      <td>{r.existsInDB ? r.smsPatients : ''}</td>
+                      <td className={r.tillTakingsAvailable && r.tillBalance < 0 ? 'negative' : undefined}>
+                        {tillText}
+                      </td>
+                      <td className={r.runningTillBalanceAvailable && r.runningTillBalance < 0 ? 'negative' : undefined}>
+                        {runText}
+                      </td>
+                      <td className="fx-col-fill">
+                        {r.notes}
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        )}
       </div>
 
       {/* 425px Slide-over Edit Day Drawer matching 05-eod-drawer.png */}
@@ -414,30 +477,8 @@ export function EodDataEntryPage() {
         onClose={() => setEditingRow(null)}
         disabled={saving}
       >
-        {!config.zLiveEnabled && (
-          <>
-            <input
-              ref={fileInputRef}
-              type="file"
-              accept=".xls,.xlsx"
-              multiple
-              hidden
-              onChange={(e) => handleImportExcel(e.target.files)}
-            />
-            <button
-              type="button"
-              className="mfx-btn mfx-btn-outline"
-              onClick={() => fileInputRef.current?.click()}
-              style={{ width: '100%' }}
-            >
-              <FxIcon.Upload size={15} />
-              <span>Import EOD files</span>
-            </button>
-          </>
-        )}
-
-        {config.zLiveEnabled && editingRow && (
-          <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+        {editingRow && (
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
             <button
               type="button"
               className="mfx-btn mfx-btn-outline-primary"
@@ -482,7 +523,7 @@ export function EodDataEntryPage() {
         })}
 
         {/* Side-by-side live Till Balance & Running Till Balance readouts */}
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12, textAlign: 'center', padding: '8px 0' }}>
+        <div className="fx-drawer-grid-2" style={{ gap: 12, textAlign: 'center', padding: '8px 0' }}>
           <div>
             <div style={{ fontSize: 12.5, color: 'var(--alpha-text)' }}>Till Balance</div>
             <div

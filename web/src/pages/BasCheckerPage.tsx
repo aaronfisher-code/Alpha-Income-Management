@@ -14,6 +14,8 @@ import { calculateTillBalances } from '../domain/tillBalance';
 import { sumFirstPerDay } from '../domain/calculations';
 import { MonthYearSelector } from '../components/fx/MonthYearSelector';
 import { useDialogPane } from '../components/fx/CloseableDialogPane';
+import { useIsMobile } from '../components/fx/useViewport';
+import { formatCurrency } from '../domain/tillBalance';
 import type { BASCheckerDataPoint, EODDataPoint, TillReportDataPoint } from '../types/domain';
 
 const EMPTY_BAS = (storeID: number, yearMonth: string): BASCheckerDataPoint => ({
@@ -48,6 +50,7 @@ function fmtNum(v: number): string {
 export function BasCheckerPage() {
   const { user, currentStore, currentDate, setCurrentDate, config } = useAuth();
   const dialogPane = useDialogPane();
+  const isMobile = useIsMobile();
   const yearMonth = currentDate.slice(0, 7);
   const canEdit = hasPermission(user, PERMISSIONS.BAS_EDIT);
 
@@ -200,6 +203,9 @@ export function BasCheckerPage() {
     },
   ];
 
+  const checkedCount =
+    incomeRows.filter((r) => Boolean(bas[r.checkKey])).length + (bas.gstCorrect ? 1 : 0);
+
   return (
     <div className="fx-page scrollable">
       <MonthYearSelector
@@ -208,177 +214,385 @@ export function BasCheckerPage() {
         loading={loading}
       />
 
-      {/* Card 1: Income Check Table (6 cols x 10 rows matching 13-bas-checker.png) */}
-      <div className="fx-card" style={{ padding: 14 }}>
-        <div style={{ overflowX: 'auto' }}>
-          <table className="fx-sheet-table">
-            <thead>
-              <tr>
-                <th style={{ width: 260 }} />
-                <th style={{ width: 140 }}>Figures as they appear</th>
-                <th style={{ width: 150 }}>End of month adjustments</th>
-                <th style={{ width: 140 }}>Total after adjustment</th>
-                <th style={{ width: 90, textAlign: 'center' }}>Correct?</th>
-                <th>Description</th>
-              </tr>
-            </thead>
-            <tbody>
-              {incomeRows.map((row) => (
-                <tr key={row.label}>
-                  <td className="label-cell">{row.label}</td>
-                  <td>
-                    <input className="fx-sheet-input disabled" readOnly value={`$ ${fmtNum(row.col1)}`} />
-                  </td>
-                  <td>
-                    <input
-                      type="number"
-                      step="0.01"
-                      className={`fx-sheet-input${!canEdit ? ' disabled' : ''}`}
-                      disabled={!canEdit}
-                      value={row.adjVal}
-                      onChange={(e) => updateAdj(row.adjKey, e.target.value)}
-                    />
-                  </td>
-                  <td>
-                    <input
-                      className="fx-sheet-input disabled"
-                      readOnly
-                      value={`$ ${fmtNum(row.col1 + row.adjVal)}`}
-                    />
-                  </td>
-                  <td style={{ textAlign: 'center' }}>
-                    <label className="mfx-checkbox" style={{ justifyContent: 'center' }}>
-                      <input
-                        type="checkbox"
-                        disabled={!canEdit}
-                        checked={Boolean(bas[row.checkKey])}
-                        onChange={(e) =>
-                          setBas((prev) => ({ ...prev, [row.checkKey]: e.target.checked }))
-                        }
-                      />
-                    </label>
-                  </td>
-                  <td className="desc-cell">{row.desc}</td>
-                </tr>
-              ))}
+      {isMobile ? (
+        <>
+          {/* Mobile Card 1: Income Reconciliation */}
+          <div className="fx-card fx-fin-card">
+            <div className="fx-fin-card-header">
+              <span className="fx-fin-card-title">Income Check</span>
+              <span className={`fx-mobile-card-badge${checkedCount === 8 ? ' success' : ' primary'}`}>
+                {checkedCount} / 8 checked
+              </span>
+            </div>
+
+            <div className="fx-fin-list">
+              {incomeRows.map((row) => {
+                const isChecked = Boolean(bas[row.checkKey]);
+                const afterAdj = row.col1 + row.adjVal;
+                return (
+                  <div key={row.label} className={`fx-fin-item${isChecked ? ' checked' : ''}`}>
+                    <div className="fx-fin-item-head">
+                      <span className="fx-fin-item-label">{row.label}</span>
+                      <label className={`fx-fin-check-pill${isChecked ? ' active' : ''}`}>
+                        <input
+                          type="checkbox"
+                          disabled={!canEdit}
+                          checked={isChecked}
+                          onChange={(e) =>
+                            setBas((prev) => ({ ...prev, [row.checkKey]: e.target.checked }))
+                          }
+                        />
+                        <span>Correct</span>
+                      </label>
+                    </div>
+
+                    <div className="fx-fin-bas-grid">
+                      <div className="fx-fin-metric">
+                        <span className="fx-fin-metric-label">Figures</span>
+                        <span className="fx-fin-metric-val">{formatCurrency(row.col1)}</span>
+                      </div>
+                      <div className="fx-fin-metric">
+                        <span className="fx-fin-metric-label">After adj.</span>
+                        <span className="fx-fin-metric-val strong">{formatCurrency(afterAdj)}</span>
+                      </div>
+                      <div className="fx-fin-input-col">
+                        <span className="fx-fin-metric-label">Adjustment</span>
+                        <input
+                          type="number"
+                          step="0.01"
+                          aria-label={`${row.label} adjustment`}
+                          className={`fx-sheet-input fx-fin-num-input${!canEdit ? ' disabled' : ''}`}
+                          disabled={!canEdit}
+                          value={row.adjVal}
+                          onChange={(e) => updateAdj(row.adjKey, e.target.value)}
+                        />
+                      </div>
+                    </div>
+
+                    {row.desc && <div className="fx-fin-item-desc">{row.desc}</div>}
+                  </div>
+                );
+              })}
 
               {/* GST we owe ATO */}
-              <tr>
-                <td className="label-cell">GST we owe ATO</td>
-                <td>
-                  <input className="fx-sheet-input" readOnly value={`$ ${fmtNum(figures.gst1)}`} />
-                </td>
-                <td>
-                  <input className="fx-sheet-input disabled" readOnly value="" />
-                </td>
-                <td>
-                  <input className="fx-sheet-input disabled" readOnly value={`$ ${fmtNum(figures.gst1)}`} />
-                </td>
-                <td style={{ textAlign: 'center' }}>
-                  <label className="mfx-checkbox" style={{ justifyContent: 'center' }}>
+              <div className={`fx-fin-item${bas.gstCorrect ? ' checked' : ''}`}>
+                <div className="fx-fin-item-head">
+                  <span className="fx-fin-item-label">GST we owe ATO</span>
+                  <label className={`fx-fin-check-pill${bas.gstCorrect ? ' active' : ''}`}>
                     <input
                       type="checkbox"
                       disabled={!canEdit}
                       checked={bas.gstCorrect}
                       onChange={(e) => setBas((prev) => ({ ...prev, gstCorrect: e.target.checked }))}
                     />
+                    <span>Correct</span>
                   </label>
-                </td>
-                <td className="desc-cell" />
-              </tr>
+                </div>
+                <div className="fx-fin-pair-strip">
+                  <div className="fx-fin-metric">
+                    <span className="fx-fin-metric-label">Figures</span>
+                    <span className="fx-fin-metric-val">{formatCurrency(figures.gst1)}</span>
+                  </div>
+                  <div className="fx-fin-metric right">
+                    <span className="fx-fin-metric-label">Total</span>
+                    <span className="fx-fin-metric-val strong">{formatCurrency(figures.gst1)}</span>
+                  </div>
+                </div>
+              </div>
 
               {/* Till Balance */}
-              <tr>
-                <td className="label-cell">Till Balance (If nothing here, dont adjust)</td>
-                <td>
-                  <input className="fx-sheet-input" readOnly value={runningTillText} />
-                </td>
-                <td />
-                <td />
-                <td />
-                <td className="desc-cell" />
-              </tr>
-            </tbody>
-          </table>
-        </div>
-      </div>
+              <div className="fx-fin-item">
+                <div className="fx-fin-inline-row">
+                  <div style={{ minWidth: 0 }}>
+                    <div className="fx-fin-item-label">Till Balance</div>
+                    <div className="fx-fin-item-sub">If nothing here, don&apos;t adjust</div>
+                  </div>
+                  <span className="fx-fin-metric-val strong">{runningTillText || '—'}</span>
+                </div>
+              </div>
+            </div>
+          </div>
 
-      {/* Card 2: Medicare Check Table (maxWidth 730px, bright #ffff00 Adjustment Needed cell) */}
-      <div className="fx-card" style={{ padding: 14, maxWidth: 740 }}>
-        <table className="fx-sheet-table">
-          <thead>
-            <tr>
-              <th style={{ width: 220 }} />
-              <th style={{ width: 150 }}>From Spreadsheet</th>
-              <th style={{ width: 210 }}>From BAS-time &quot;Daily script totals&quot;</th>
-              <th style={{ width: 150 }}>Adjustment Needed</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr>
-              <td className="label-cell">Medicare Income as appears in Z software</td>
-              <td>
-                <input className="fx-sheet-input disabled" readOnly value={`$ ${fmtNum(figures.medicare1)}`} />
-              </td>
-              <td>
+          {/* Mobile Card 2: Medicare Check */}
+          <div className="fx-card fx-fin-card">
+            <div className="fx-fin-card-header">
+              <div>
+                <div className="fx-fin-card-title">Medicare Check</div>
+                <div className="fx-fin-item-sub">Medicare Income as appears in Z software</div>
+              </div>
+            </div>
+
+            <div className="fx-fin-pair-strip">
+              <div className="fx-fin-metric">
+                <span className="fx-fin-metric-label">From Spreadsheet</span>
+                <span className="fx-fin-metric-val strong">{formatCurrency(figures.medicare1)}</span>
+              </div>
+              <div className="fx-fin-metric right">
+                <span className="fx-fin-metric-label">Adjustment Needed</span>
+                <span className="fx-fin-yellow-pill">{formatCurrency(medicareAdjNeeded)}</span>
+              </div>
+            </div>
+
+            <div className="mfx-field" style={{ marginTop: 2 }}>
+              <label className="mfx-field-label">From BAS-time &quot;Daily script totals&quot;</label>
+              <div className={`mfx-input-wrap${!canEdit ? ' disabled' : ''}`}>
+                <span className="mfx-input-addon">$</span>
                 <input
                   type="number"
                   step="0.01"
                   aria-label="BAS Daily Script Totals"
-                  className={`fx-sheet-input${!canEdit ? ' disabled' : ''}`}
+                  className="fx-sheet-input"
+                  style={{ border: 'none', padding: 0, height: 'auto', background: 'transparent' }}
                   disabled={!canEdit}
                   value={bas.basDailyScript}
                   onChange={(e) => updateAdj('basDailyScript', e.target.value)}
                 />
-              </td>
-              <td>
-                <input
-                  className="fx-sheet-input yellow"
-                  readOnly
-                  value={`$ ${fmtNum(medicareAdjNeeded)}`}
-                />
-              </td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
+              </div>
+            </div>
+          </div>
 
-      {/* Card 3: Spreadsheet Check & COGs Check (maxWidth 730px) */}
-      <div className="fx-card" style={{ padding: 14, maxWidth: 740 }}>
-        <table className="fx-sheet-table">
-          <tbody>
-            <tr>
-              <td className="label-cell" style={{ width: 220 }}>Spreadsheet Check</td>
-              <td><input className="fx-sheet-input disabled" readOnly value={`$ ${fmtNum(figures.total1)}`} /></td>
-              <td style={{ width: 60, textAlign: 'center', fontWeight: 600 }}>=</td>
-              <td><input className="fx-sheet-input disabled" readOnly value={`$ ${fmtNum(figures.total1)}`} /></td>
-              <td><input className="fx-sheet-input disabled" readOnly value="$ 0.00" /></td>
-            </tr>
-            <tr>
-              <td className="label-cell">COGs Check</td>
-              <td><input className="fx-sheet-input disabled" readOnly value={`$ ${fmtNum(invoiceTotal)}`} /></td>
-              <td style={{ textAlign: 'center', fontWeight: 600 }}>=</td>
-              <td><input className="fx-sheet-input disabled" readOnly value={`$ ${fmtNum(figures.cogs2)}`} /></td>
-              <td><input className="fx-sheet-input disabled" readOnly value={`$ ${fmtNum(figures.cogsDiff)}`} /></td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
+          {/* Mobile Card 3: Verification Checks */}
+          <div className="fx-card fx-fin-card">
+            <div className="fx-fin-card-header">
+              <span className="fx-fin-card-title">Cross Checks</span>
+            </div>
 
-      {/* Bottom Save Bar */}
-      <div className="fx-card" style={{ padding: '12px 18px', flexDirection: 'row', alignItems: 'center', gap: 14 }}>
-        <button
-          type="button"
-          className="mfx-btn mfx-btn-primary"
-          disabled={!canEdit || saving}
-          onClick={handleSave}
-          style={{ width: 150, height: 40 }}
-        >
-          {saving ? 'Saving...' : 'Save'}
-        </button>
-        {saving && <span className="mfx-spinner" />}
-        {statusMsg && <span style={{ fontSize: 13, color: 'var(--alpha-text)' }}>{statusMsg}</span>}
-      </div>
+            <div className="fx-fin-list">
+              <div className="fx-fin-item">
+                <div className="fx-fin-item-head">
+                  <span className="fx-fin-item-label">Spreadsheet Check</span>
+                  <span className="fx-inv-var-pill ok">$0.00</span>
+                </div>
+                <div className="fx-fin-pair-strip">
+                  <div className="fx-fin-metric">
+                    <span className="fx-fin-metric-label">Spreadsheet Total</span>
+                    <span className="fx-fin-metric-val">{formatCurrency(figures.total1)}</span>
+                  </div>
+                  <div className="fx-fin-metric right">
+                    <span className="fx-fin-metric-label">Expected Total</span>
+                    <span className="fx-fin-metric-val">{formatCurrency(figures.total1)}</span>
+                  </div>
+                </div>
+              </div>
+
+              <div className="fx-fin-item">
+                <div className="fx-fin-item-head">
+                  <span className="fx-fin-item-label">COGs Check</span>
+                  <span
+                    className={`fx-inv-var-pill ${
+                      Math.abs(figures.cogsDiff) < 0.01 ? 'ok' : Math.abs(figures.cogsDiff) <= 50 ? 'warn' : 'alert'
+                    }`}
+                  >
+                    {figures.cogsDiff > 0 ? `+${formatCurrency(figures.cogsDiff)}` : formatCurrency(figures.cogsDiff)}
+                  </span>
+                </div>
+                <div className="fx-fin-pair-strip">
+                  <div className="fx-fin-metric">
+                    <span className="fx-fin-metric-label">Invoice Total</span>
+                    <span className="fx-fin-metric-val">{formatCurrency(invoiceTotal)}</span>
+                  </div>
+                  <div className="fx-fin-metric right">
+                    <span className="fx-fin-metric-label">Calculated COGs</span>
+                    <span className="fx-fin-metric-val">{formatCurrency(figures.cogs2)}</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* Mobile Save Bar */}
+          <div className="fx-card fx-fin-save-card">
+            <button
+              type="button"
+              className="mfx-btn mfx-btn-primary"
+              disabled={!canEdit || saving}
+              onClick={handleSave}
+              style={{ width: '100%', height: 42 }}
+            >
+              {saving ? 'Saving...' : 'Save BAS Checker'}
+            </button>
+            {statusMsg && <div className="fx-fin-save-status">{statusMsg}</div>}
+          </div>
+        </>
+      ) : (
+        <>
+          {/* Card 1: Income Check Table (6 cols x 10 rows matching 13-bas-checker.png) */}
+          <div className="fx-card" style={{ padding: 14, width: '100%' }}>
+            <div className="fx-sheet-scroll">
+              <table className="fx-sheet-table">
+                <thead>
+                  <tr>
+                    <th style={{ width: 260, minWidth: 160 }} />
+                    <th style={{ width: 140, minWidth: 120 }}>Figures as they appear</th>
+                    <th style={{ width: 150, minWidth: 120 }}>End of month adjustments</th>
+                    <th style={{ width: 140, minWidth: 120 }}>Total after adjustment</th>
+                    <th style={{ width: 90, minWidth: 76, textAlign: 'center' }}>Correct?</th>
+                    <th style={{ minWidth: 220 }}>Description</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {incomeRows.map((row) => (
+                    <tr key={row.label}>
+                      <td className="label-cell">{row.label}</td>
+                      <td>
+                        <input className="fx-sheet-input disabled" readOnly value={`$ ${fmtNum(row.col1)}`} />
+                      </td>
+                      <td>
+                        <input
+                          type="number"
+                          step="0.01"
+                          className={`fx-sheet-input${!canEdit ? ' disabled' : ''}`}
+                          disabled={!canEdit}
+                          value={row.adjVal}
+                          onChange={(e) => updateAdj(row.adjKey, e.target.value)}
+                        />
+                      </td>
+                      <td>
+                        <input
+                          className="fx-sheet-input disabled"
+                          readOnly
+                          value={`$ ${fmtNum(row.col1 + row.adjVal)}`}
+                        />
+                      </td>
+                      <td style={{ textAlign: 'center' }}>
+                        <label className="mfx-checkbox" style={{ justifyContent: 'center' }}>
+                          <input
+                            type="checkbox"
+                            disabled={!canEdit}
+                            checked={Boolean(bas[row.checkKey])}
+                            onChange={(e) =>
+                              setBas((prev) => ({ ...prev, [row.checkKey]: e.target.checked }))
+                            }
+                          />
+                        </label>
+                      </td>
+                      <td className="desc-cell">{row.desc}</td>
+                    </tr>
+                  ))}
+
+                  {/* GST we owe ATO */}
+                  <tr>
+                    <td className="label-cell">GST we owe ATO</td>
+                    <td>
+                      <input className="fx-sheet-input" readOnly value={`$ ${fmtNum(figures.gst1)}`} />
+                    </td>
+                    <td>
+                      <input className="fx-sheet-input disabled" readOnly value="" />
+                    </td>
+                    <td>
+                      <input className="fx-sheet-input disabled" readOnly value={`$ ${fmtNum(figures.gst1)}`} />
+                    </td>
+                    <td style={{ textAlign: 'center' }}>
+                      <label className="mfx-checkbox" style={{ justifyContent: 'center' }}>
+                        <input
+                          type="checkbox"
+                          disabled={!canEdit}
+                          checked={bas.gstCorrect}
+                          onChange={(e) => setBas((prev) => ({ ...prev, gstCorrect: e.target.checked }))}
+                        />
+                      </label>
+                    </td>
+                    <td className="desc-cell" />
+                  </tr>
+
+                  {/* Till Balance */}
+                  <tr>
+                    <td className="label-cell">Till Balance (If nothing here, dont adjust)</td>
+                    <td>
+                      <input className="fx-sheet-input" readOnly value={runningTillText} />
+                    </td>
+                    <td />
+                    <td />
+                    <td />
+                    <td className="desc-cell" />
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          {/* Card 2: Medicare Check Table (maxWidth 730px, bright #ffff00 Adjustment Needed cell) */}
+          <div className="fx-card" style={{ padding: 14, width: '100%', maxWidth: 740 }}>
+            <div className="fx-sheet-scroll">
+              <table className="fx-sheet-table">
+                <thead>
+                  <tr>
+                    <th style={{ width: 220, minWidth: 160 }} />
+                    <th style={{ width: 150, minWidth: 116 }}>From Spreadsheet</th>
+                    <th style={{ width: 210, minWidth: 140 }}>From BAS-time &quot;Daily script totals&quot;</th>
+                    <th style={{ width: 150, minWidth: 116 }}>Adjustment Needed</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td className="label-cell">Medicare Income as appears in Z software</td>
+                    <td>
+                      <input className="fx-sheet-input disabled" readOnly value={`$ ${fmtNum(figures.medicare1)}`} />
+                    </td>
+                    <td>
+                      <input
+                        type="number"
+                        step="0.01"
+                        aria-label="BAS Daily Script Totals"
+                        className={`fx-sheet-input${!canEdit ? ' disabled' : ''}`}
+                        disabled={!canEdit}
+                        value={bas.basDailyScript}
+                        onChange={(e) => updateAdj('basDailyScript', e.target.value)}
+                      />
+                    </td>
+                    <td>
+                      <input
+                        className="fx-sheet-input yellow"
+                        readOnly
+                        value={`$ ${fmtNum(medicareAdjNeeded)}`}
+                      />
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          {/* Card 3: Spreadsheet Check & COGs Check (maxWidth 730px) */}
+          <div className="fx-card" style={{ padding: 14, width: '100%', maxWidth: 740 }}>
+            <div className="fx-sheet-scroll">
+              <table className="fx-sheet-table">
+                <tbody>
+                  <tr>
+                    <td className="label-cell" style={{ width: 220, minWidth: 140 }}>Spreadsheet Check</td>
+                    <td style={{ minWidth: 116 }}><input className="fx-sheet-input disabled" readOnly value={`$ ${fmtNum(figures.total1)}`} /></td>
+                    <td style={{ width: 60, minWidth: 44, textAlign: 'center', fontWeight: 600 }}>=</td>
+                    <td style={{ minWidth: 116 }}><input className="fx-sheet-input disabled" readOnly value={`$ ${fmtNum(figures.total1)}`} /></td>
+                    <td style={{ minWidth: 116 }}><input className="fx-sheet-input disabled" readOnly value="$ 0.00" /></td>
+                  </tr>
+                  <tr>
+                    <td className="label-cell">COGs Check</td>
+                    <td><input className="fx-sheet-input disabled" readOnly value={`$ ${fmtNum(invoiceTotal)}`} /></td>
+                    <td style={{ textAlign: 'center', fontWeight: 600 }}>=</td>
+                    <td><input className="fx-sheet-input disabled" readOnly value={`$ ${fmtNum(figures.cogs2)}`} /></td>
+                    <td><input className="fx-sheet-input disabled" readOnly value={`$ ${fmtNum(figures.cogsDiff)}`} /></td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          {/* Bottom Save Bar */}
+          <div className="fx-card" style={{ padding: '12px 18px', flexDirection: 'row', alignItems: 'center', gap: 14, flexWrap: 'wrap' }}>
+            <button
+              type="button"
+              className="mfx-btn mfx-btn-primary"
+              disabled={!canEdit || saving}
+              onClick={handleSave}
+              style={{ width: 150, height: 40 }}
+            >
+              {saving ? 'Saving...' : 'Save'}
+            </button>
+            {saving && <span className="mfx-spinner" />}
+            {statusMsg && <span style={{ fontSize: 13, color: 'var(--alpha-text)' }}>{statusMsg}</span>}
+          </div>
+        </>
+      )}
     </div>
   );
 }

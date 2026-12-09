@@ -40,25 +40,11 @@ export function ShopFallbackRedeemPage() {
   }, [token, refreshConfig]);
 
   return (
-    <div
-      style={{
-        display: 'flex',
-        minHeight: '100vh',
-        width: '100vw',
-        alignItems: 'center',
-        justifyContent: 'center',
-        background: '#EDF0F7',
-        padding: 20,
-      }}
-    >
+    <div className="fx-auth-card-page">
       <div
+        className="fx-auth-card"
         style={{
-          width: '100%',
           maxWidth: 440,
-          background: '#ffffff',
-          borderRadius: 10,
-          boxShadow: '0 8px 30px rgba(15, 23, 42, 0.08)',
-          padding: '32px 34px',
           display: 'flex',
           flexDirection: 'column',
           gap: 16,

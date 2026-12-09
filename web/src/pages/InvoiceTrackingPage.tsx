@@ -13,6 +13,7 @@ import { ActionableFilterComboBox } from '../components/fx/ActionableFilterCombo
 import { MfxDatePicker } from '../components/fx/MfxDatePicker';
 import { useDialogPane } from '../components/fx/CloseableDialogPane';
 import { FxIcon } from '../components/fx/Icons';
+import { useViewportTier } from '../components/fx/useViewport';
 import { AiInvoiceScanModal } from './AiInvoiceScanModal';
 import type { Credit, Invoice, InvoiceSupplier } from '../types/domain';
 
@@ -23,6 +24,9 @@ import type { Credit, Invoice, InvoiceSupplier } from '../types/domain';
 export function InvoiceTrackingPage() {
   const { user, currentStore, currentDate, setCurrentDate, config } = useAuth();
   const dialogPane = useDialogPane();
+  const tier = useViewportTier();
+  const isMobile = tier === 'mobile';
+  const isCompact = tier !== 'desktop';
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const yearMonth = currentDate.slice(0, 7);
@@ -163,7 +167,7 @@ export function InvoiceTrackingPage() {
         const [name, setName] = useState('');
         const [busy, setBusy] = useState(false);
         return (
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 18, paddingTop: 14, width: 340 }}>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 18, paddingTop: 14, width: 'min(340px, 100%)' }}>
             <div className="mfx-field">
               <label className="mfx-field-label">Add new Contact</label>
               <div className="mfx-input-wrap">
@@ -217,9 +221,19 @@ export function InvoiceTrackingPage() {
           setList(fresh);
           setSuppliers(fresh);
         };
+        const commitEdit = async (s: InvoiceSupplier) => {
+          const trimmed = draft.trim();
+          setEditId(null);
+          if (trimmed && trimmed !== s.supplierName) {
+            await invoiceSupplierApi.update({ ...s, supplierName: trimmed });
+            await refresh();
+          }
+        };
         return (
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 12, width: 460, paddingTop: 12 }}>
-            <div style={{ fontSize: 13, color: 'var(--alpha-text)' }}>Double-click to edit a contact</div>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 12, width: 'min(460px, 100%)', paddingTop: 12 }}>
+            <div style={{ fontSize: 13, color: 'var(--alpha-text)' }}>
+              {isCompact ? 'Tap Edit to rename a contact' : 'Double-click or click Edit to rename a contact'}
+            </div>
             <div className="fx-table-wrap" style={{ maxHeight: 320 }}>
               <table className="fx-table fx-table-fill">
                 <thead>
@@ -243,31 +257,59 @@ export function InvoiceTrackingPage() {
                             autoFocus
                             value={draft}
                             onChange={(e) => setDraft(e.target.value)}
-                            onBlur={async () => {
-                              if (draft.trim()) {
-                                await invoiceSupplierApi.update({ ...s, supplierName: draft.trim() });
+                            onBlur={() => commitEdit(s)}
+                            onKeyDown={(e) => {
+                              if (e.key === 'Enter') {
+                                e.preventDefault();
+                                commitEdit(s);
+                              } else if (e.key === 'Escape') {
+                                setEditId(null);
                               }
-                              setEditId(null);
-                              await refresh();
                             }}
-                            style={{ width: '100%', padding: '2px 4px' }}
+                            style={{ width: '100%', padding: '4px 6px' }}
                           />
                         ) : (
                           s.supplierName
                         )}
                       </td>
                       <td>
-                        <button
-                          type="button"
-                          className="mfx-btn mfx-btn-danger"
-                          style={{ height: 24, padding: '0 8px', fontSize: 11 }}
-                          onClick={async () => {
-                            await invoiceSupplierApi.delete(s.contactID);
-                            await refresh();
-                          }}
-                        >
-                          X
-                        </button>
+                        <div style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+                          {editId === s.contactID ? (
+                            <button
+                              type="button"
+                              className="mfx-btn mfx-btn-primary"
+                              style={{ height: 30, padding: '0 10px', fontSize: 12 }}
+                              onMouseDown={(e) => e.preventDefault()}
+                              onClick={() => commitEdit(s)}
+                            >
+                              Save
+                            </button>
+                          ) : (
+                            <button
+                              type="button"
+                              className="mfx-btn mfx-btn-outline"
+                              style={{ height: 30, padding: '0 10px', fontSize: 12 }}
+                              onClick={() => {
+                                setEditId(s.contactID);
+                                setDraft(s.supplierName);
+                              }}
+                            >
+                              Edit
+                            </button>
+                          )}
+                          <button
+                            type="button"
+                            className="mfx-btn mfx-btn-danger"
+                            style={{ height: 30, minWidth: 30, padding: '0 9px', fontSize: 12 }}
+                            aria-label={`Delete ${s.supplierName}`}
+                            onClick={async () => {
+                              await invoiceSupplierApi.delete(s.contactID);
+                              await refresh();
+                            }}
+                          >
+                            X
+                          </button>
+                        </div>
                       </td>
                     </tr>
                   ))}
@@ -395,6 +437,45 @@ export function InvoiceTrackingPage() {
     return 'Alpha';
   };
 
+  const openEditInvoice = (inv: Invoice) => {
+    if (!canEdit) return;
+    setEditingInv(inv);
+    setInvForm({
+      supplierID: inv.supplierID,
+      invoiceNo: inv.invoiceNo,
+      invoiceDate: inv.invoiceDate,
+      dueDate: inv.dueDate || addDaysIso(inv.invoiceDate, 30),
+      unitAmount: String(inv.unitAmount),
+      notes: inv.notes || '',
+    });
+    setLookupStatus({
+      duplicate: false,
+      expectedAmount: inv.importExists ? inv.importedInvoiceAmount : null,
+      warning: '',
+    });
+    setInvDrawerOpen(true);
+  };
+
+  const openEditCredit = (c: Credit) => {
+    const isReadOnly = Boolean(c.readOnly);
+    if (!isReadOnly && !canEdit) return;
+    const matchedSupplier = suppliers.find(
+      (s) =>
+        (c.supplierID > 0 && s.contactID === c.supplierID) ||
+        s.supplierName.trim().toLowerCase() === (c.supplierName || '').trim().toLowerCase()
+    );
+    setEditingCred(c);
+    setCredForm({
+      supplierID: matchedSupplier?.contactID ?? (c.supplierID > 0 ? c.supplierID : null),
+      creditNo: c.creditNo,
+      referenceInvoiceNo: c.referenceInvoiceNo || '',
+      creditDate: c.creditDate,
+      creditAmount: String(Math.abs(c.creditAmount)),
+      notes: c.notes || '',
+    });
+    setCredDrawerOpen(true);
+  };
+
   return (
     <div className="fx-page" style={{ overflow: 'hidden' }}>
       <MonthYearSelector
@@ -483,70 +564,137 @@ export function InvoiceTrackingPage() {
               onFilterTextChange={setInvoiceSearch}
               placeholder="Search invoices..."
             />
-            <div className="fx-table-wrap">
-              <table className="fx-table fx-table-fill">
-                <thead>
-                  <tr>
-                    <th>SUPPLIER NAME</th>
-                    <th>INVOICE NUMBER</th>
-                    <th>INVOICE DATE</th>
-                    <th>DUE DATE</th>
-                    <th>UNIT AMOUNT</th>
-                    <th>{'IMPORTED INVOICE\nAMOUNT'}</th>
-                    <th>VARIANCE</th>
-                    <th>CREDITS</th>
-                    <th>{'TOTAL AFTER\nCREDIT'}</th>
-                    <th className="fx-col-fill">NOTES</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {filteredInvoices.length === 0 ? (
+            {isMobile ? (
+              <div className="fx-inv-mobile-list">
+                {filteredInvoices.length === 0 ? (
+                  <div className="fx-table-empty">No invoices for this month</div>
+                ) : (
+                  filteredInvoices.map((inv) => {
+                    const varianceNum = inv.variance || 0;
+                    const absVar = Math.abs(varianceNum);
+                    const highVar = inv.importExists && absVar > 0.2;
+                    const smallVar = inv.importExists && absVar > 0 && !highVar;
+                    const signedVar = varianceNum > 0 ? `+${formatCurrency(varianceNum)}` : formatCurrency(varianceNum);
+                    const hasCredits = Boolean(inv.credits && Math.abs(inv.credits) > 0);
+                    return (
+                      <div
+                        key={`${inv.supplierID}-${inv.invoiceNo}`}
+                        className={`fx-inv-mobile-row${canEdit ? ' interactive' : ''}`}
+                        role={canEdit ? 'button' : undefined}
+                        tabIndex={canEdit ? 0 : undefined}
+                        onClick={() => openEditInvoice(inv)}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter' || e.key === ' ') {
+                            e.preventDefault();
+                            openEditInvoice(inv);
+                          }
+                        }}
+                      >
+                        <div className="fx-inv-mobile-top">
+                          <span className="fx-inv-mobile-supplier">{inv.supplierName}</span>
+                          <span className="fx-pay-mobile-amount" data-inv-col="actual">
+                            {formatCurrency(inv.unitAmount)}
+                          </span>
+                        </div>
+
+                        <div className="fx-inv-mobile-line">
+                          <span className="fx-inv-mobile-id">#{inv.invoiceNo}</span>
+                          <span className="fx-inv-reconcile-group">
+                            {inv.importExists ? (
+                              <span
+                                data-inv-col="variance"
+                                className={`fx-inv-var-pill${highVar ? ' alert' : smallVar ? ' warn' : ' ok'}`}
+                              >
+                                {signedVar}
+                              </span>
+                            ) : (
+                              <span className="fx-inv-imported-text">
+                                Not imported
+                              </span>
+                            )}
+                          </span>
+                        </div>
+
+                        <div className="fx-inv-mobile-line">
+                          <span>
+                            {formatDateAU(inv.invoiceDate)} &rarr; {formatDateAU(inv.dueDate)}
+                          </span>
+                          {hasCredits && (
+                            <span className="fx-inv-credit-tag">
+                              Cr {formatCurrency(inv.credits)} &middot; Net {formatCurrency(inv.totalAfterCredits)}
+                            </span>
+                          )}
+                        </div>
+
+                        {inv.notes && <div className="fx-inv-mobile-note">{inv.notes}</div>}
+                      </div>
+                    );
+                  })
+                )}
+              </div>
+            ) : (
+              <div className="fx-table-wrap">
+                <table className="fx-table fx-table-fill fx-table-sticky-first">
+                  <thead>
                     <tr>
-                      <td colSpan={10} className="fx-table-empty">
-                        No invoices for this month
-                      </td>
+                      <th>SUPPLIER NAME</th>
+                      <th>INVOICE NUMBER</th>
+                      <th>INVOICE DATE</th>
+                      <th>DUE DATE</th>
+                      <th>UNIT AMOUNT</th>
+                      <th>{'IMPORTED INVOICE\nAMOUNT'}</th>
+                      <th>VARIANCE</th>
+                      <th>CREDITS</th>
+                      <th>{'TOTAL AFTER\nCREDIT'}</th>
+                      <th className="fx-col-fill">NOTES</th>
                     </tr>
-                  ) : (
-                    filteredInvoices.map((inv) => {
-                      const highVar = Math.abs(inv.variance || 0) > 0.2;
-                      return (
-                        <tr
-                          key={`${inv.supplierID}-${inv.invoiceNo}`}
-                          style={{ cursor: canEdit ? 'pointer' : 'default' }}
-                          onDoubleClick={() => {
-                            if (!canEdit) return;
-                            setEditingInv(inv);
-                            setInvForm({
-                              supplierID: inv.supplierID,
-                              invoiceNo: inv.invoiceNo,
-                              invoiceDate: inv.invoiceDate,
-                              dueDate: inv.dueDate || addDaysIso(inv.invoiceDate, 30),
-                              unitAmount: String(inv.unitAmount),
-                              notes: inv.notes || '',
-                            });
-                            setInvDrawerOpen(true);
-                          }}
-                        >
-                          <td className="left">{inv.supplierName}</td>
-                          <td>{inv.invoiceNo}</td>
-                          <td>{formatDateAU(inv.invoiceDate)}</td>
-                          <td>{formatDateAU(inv.dueDate)}</td>
-                          <td>{formatCurrency(inv.unitAmount)}</td>
-                          <td>{inv.importExists ? formatCurrency(inv.importedInvoiceAmount) : '—'}</td>
-                          <td className={highVar ? 'variance-alert' : undefined}>
-                            {inv.importExists ? formatCurrency(inv.variance) : '—'}
-                          </td>
-                          <td>{inv.credits ? formatCurrency(inv.credits) : '$0.00'}</td>
-                          <td>{formatCurrency(inv.totalAfterCredits)}</td>
-                          <td className="fx-col-fill">{inv.notes}</td>
-                        </tr>
-                      );
-                    })
-                  )}
-                </tbody>
-              </table>
-            </div>
-            <div style={{ padding: '10px 18px', borderTop: '1px solid #ececef', fontSize: 14, fontWeight: 600, color: 'var(--alpha-text-dark)' }}>
+                  </thead>
+                  <tbody>
+                    {filteredInvoices.length === 0 ? (
+                      <tr>
+                        <td colSpan={10} className="fx-table-empty">
+                          No invoices for this month
+                        </td>
+                      </tr>
+                    ) : (
+                      filteredInvoices.map((inv) => {
+                        const highVar = Math.abs(inv.variance || 0) > 0.2;
+                        return (
+                          <tr
+                            key={`${inv.supplierID}-${inv.invoiceNo}`}
+                            style={{ cursor: canEdit ? 'pointer' : 'default' }}
+                            onClick={tier === 'tablet' ? () => openEditInvoice(inv) : undefined}
+                            onDoubleClick={() => openEditInvoice(inv)}
+                          >
+                            <td className="left">{inv.supplierName}</td>
+                            <td>{inv.invoiceNo}</td>
+                            <td>{formatDateAU(inv.invoiceDate)}</td>
+                            <td>{formatDateAU(inv.dueDate)}</td>
+                            <td>{formatCurrency(inv.unitAmount)}</td>
+                            <td>{inv.importExists ? formatCurrency(inv.importedInvoiceAmount) : '—'}</td>
+                            <td className={highVar ? 'variance-alert' : undefined}>
+                              {inv.importExists ? formatCurrency(inv.variance) : '—'}
+                            </td>
+                            <td>{inv.credits ? formatCurrency(inv.credits) : '$0.00'}</td>
+                            <td>{formatCurrency(inv.totalAfterCredits)}</td>
+                            <td className="fx-col-fill">{inv.notes}</td>
+                          </tr>
+                        );
+                      })
+                    )}
+                  </tbody>
+                </table>
+              </div>
+            )}
+            <div
+              style={{
+                padding: tier === 'tablet' ? '12px 340px 22px 18px' : isMobile ? '10px 14px' : '10px 18px',
+                borderTop: '1px solid #ececef',
+                fontSize: 14,
+                fontWeight: 600,
+                color: 'var(--alpha-text-dark)',
+              }}
+            >
               Invoice Total: {formatCurrency(invoiceTotal)}
             </div>
           </>
@@ -558,79 +706,119 @@ export function InvoiceTrackingPage() {
               onFilterTextChange={setCreditSearch}
               placeholder="Search credits..."
             />
-            <div className="fx-table-wrap">
-              <table className="fx-table fx-table-fill">
-                <thead>
-                  <tr>
-                    <th>SUPPLIER NAME</th>
-                    <th>CREDIT NUMBER</th>
-                    <th>REFERENCE INVOICE NUMBER</th>
-                    <th>CREDIT DATE</th>
-                    <th>CREDIT AMOUNT</th>
-                    <th>Z-OFFICE AMOUNT</th>
-                    <th>SOURCE</th>
-                    <th className="fx-col-fill">NOTES</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {filteredCredits.length === 0 ? (
-                    <tr>
-                      <td colSpan={8} className="fx-table-empty">
-                        No credits for this month
-                      </td>
-                    </tr>
-                  ) : (
-                    filteredCredits.map((c, idx) => {
-                      const isReadOnly = Boolean(c.readOnly);
-                      return (
-                        <tr
-                          key={`${c.creditID}-${c.supplierID}-${c.creditNo}-${c.creditDate}-${idx}`}
-                          style={{ cursor: canEdit || isReadOnly ? 'pointer' : 'default', opacity: isReadOnly ? 0.85 : 1 }}
-                          onDoubleClick={() => {
-                            if (!isReadOnly && !canEdit) return;
-                            const matchedSupplier = suppliers.find(
-                              (s) =>
-                                (c.supplierID > 0 && s.contactID === c.supplierID) ||
-                                s.supplierName.trim().toLowerCase() === (c.supplierName || '').trim().toLowerCase()
-                            );
-                            setEditingCred(c);
-                            setCredForm({
-                              supplierID: matchedSupplier?.contactID ?? (c.supplierID > 0 ? c.supplierID : null),
-                              creditNo: c.creditNo,
-                              referenceInvoiceNo: c.referenceInvoiceNo || '',
-                              creditDate: c.creditDate,
-                              creditAmount: String(Math.abs(c.creditAmount)),
-                              notes: c.notes || '',
-                            });
-                            setCredDrawerOpen(true);
-                          }}
-                        >
-                          <td className="left">{c.supplierName}</td>
-                          <td>{c.creditNo}</td>
-                          <td>{c.referenceInvoiceNo || ''}</td>
-                          <td>{formatDateAU(c.creditDate)}</td>
-                          <td>{formatCurrency(Math.abs(c.creditAmount))}</td>
-                          <td>{c.zOfficeAmount !== null && c.zOfficeAmount !== undefined ? formatCurrency(Math.abs(c.zOfficeAmount)) : '—'}</td>
-                          <td
-                            title={
-                              c.zOfficeStatus
-                                ? `Z-Office status: ${c.zOfficeStatus}${isReadOnly ? ' · Managed in Z-Office (read-only)' : ''}`
-                                : isReadOnly
-                                  ? 'Managed in Z-Office (read-only)'
-                                  : undefined
-                            }
-                          >
+            {isMobile ? (
+              <div className="fx-inv-mobile-list">
+                {filteredCredits.length === 0 ? (
+                  <div className="fx-table-empty">No credits for this month</div>
+                ) : (
+                  filteredCredits.map((c, idx) => {
+                    const isReadOnly = Boolean(c.readOnly);
+                    const clickable = canEdit || isReadOnly;
+                    return (
+                      <div
+                        key={`${c.creditID}-${c.supplierID}-${c.creditNo}-${c.creditDate}-${idx}`}
+                        className={`fx-inv-mobile-row${clickable ? ' interactive' : ''}`}
+                        role={clickable ? 'button' : undefined}
+                        tabIndex={clickable ? 0 : undefined}
+                        style={{ opacity: isReadOnly ? 0.88 : 1 }}
+                        onClick={() => openEditCredit(c)}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter' || e.key === ' ') {
+                            e.preventDefault();
+                            openEditCredit(c);
+                          }
+                        }}
+                      >
+                        <div className="fx-inv-mobile-top">
+                          <span className="fx-inv-mobile-supplier">{c.supplierName}</span>
+                          <span className="fx-pay-mobile-amount">{formatCurrency(Math.abs(c.creditAmount))}</span>
+                        </div>
+
+                        <div className="fx-inv-mobile-line">
+                          <span className="fx-inv-mobile-id">
+                            #{c.creditNo}
+                            {c.referenceInvoiceNo ? ` · Ref ${c.referenceInvoiceNo}` : ''}
+                          </span>
+                          <span className={`fx-pay-status-pill${c.sourceSystem !== 'Z' ? ' adjusted' : ''}`}>
                             {formatCreditSource(c)}
-                            {isReadOnly ? ' (read-only)' : ''}
-                          </td>
-                          <td className="fx-col-fill">{c.notes}</td>
-                        </tr>
-                      );
-                    })
-                  )}
-                </tbody>
-              </table>
-            </div>
+                            {isReadOnly ? ' (RO)' : ''}
+                          </span>
+                        </div>
+
+                        <div className="fx-inv-mobile-line">
+                          <span>{formatDateAU(c.creditDate)}</span>
+                          {c.zOfficeAmount !== null && c.zOfficeAmount !== undefined && (
+                            <span className="fx-inv-imported-text">
+                              Z-Office <strong>{formatCurrency(Math.abs(c.zOfficeAmount))}</strong>
+                            </span>
+                          )}
+                        </div>
+
+                        {c.notes && <div className="fx-inv-mobile-note">{c.notes}</div>}
+                      </div>
+                    );
+                  })
+                )}
+              </div>
+            ) : (
+              <div className="fx-table-wrap" style={tier === 'tablet' ? { paddingBottom: 68 } : undefined}>
+                <table className="fx-table fx-table-fill fx-table-sticky-first">
+                  <thead>
+                    <tr>
+                      <th>SUPPLIER NAME</th>
+                      <th>CREDIT NUMBER</th>
+                      <th>REFERENCE INVOICE NUMBER</th>
+                      <th>CREDIT DATE</th>
+                      <th>CREDIT AMOUNT</th>
+                      <th>Z-OFFICE AMOUNT</th>
+                      <th>SOURCE</th>
+                      <th className="fx-col-fill">NOTES</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {filteredCredits.length === 0 ? (
+                      <tr>
+                        <td colSpan={8} className="fx-table-empty">
+                          No credits for this month
+                        </td>
+                      </tr>
+                    ) : (
+                      filteredCredits.map((c, idx) => {
+                        const isReadOnly = Boolean(c.readOnly);
+                        return (
+                          <tr
+                            key={`${c.creditID}-${c.supplierID}-${c.creditNo}-${c.creditDate}-${idx}`}
+                            style={{ cursor: canEdit || isReadOnly ? 'pointer' : 'default', opacity: isReadOnly ? 0.85 : 1 }}
+                            onClick={tier === 'tablet' ? () => openEditCredit(c) : undefined}
+                            onDoubleClick={() => openEditCredit(c)}
+                          >
+                            <td className="left">{c.supplierName}</td>
+                            <td>{c.creditNo}</td>
+                            <td>{c.referenceInvoiceNo || ''}</td>
+                            <td>{formatDateAU(c.creditDate)}</td>
+                            <td>{formatCurrency(Math.abs(c.creditAmount))}</td>
+                            <td>{c.zOfficeAmount !== null && c.zOfficeAmount !== undefined ? formatCurrency(Math.abs(c.zOfficeAmount)) : '—'}</td>
+                            <td
+                              title={
+                                c.zOfficeStatus
+                                  ? `Z-Office status: ${c.zOfficeStatus}${isReadOnly ? ' · Managed in Z-Office (read-only)' : ''}`
+                                  : isReadOnly
+                                    ? 'Managed in Z-Office (read-only)'
+                                    : undefined
+                              }
+                            >
+                              {formatCreditSource(c)}
+                              {isReadOnly ? ' (read-only)' : ''}
+                            </td>
+                            <td className="fx-col-fill">{c.notes}</td>
+                          </tr>
+                        );
+                      })
+                    )}
+                  </tbody>
+                </table>
+              </div>
+            )}
           </>
         )}
       </div>
@@ -765,7 +953,7 @@ export function InvoiceTrackingPage() {
           </div>
         </div>
 
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10, textAlign: 'center', padding: '6px 0' }}>
+        <div className="fx-drawer-grid-2" style={{ textAlign: 'center', padding: '6px 0' }}>
           <div>
             <div style={{ fontSize: 12, color: 'var(--alpha-text)' }}>Expected Unit Amount</div>
             <div style={{ fontSize: 18, fontWeight: 600 }}>

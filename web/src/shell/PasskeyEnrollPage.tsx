@@ -86,27 +86,8 @@ export function PasskeyEnrollPage() {
   };
 
   return (
-    <div
-      style={{
-        display: 'flex',
-        minHeight: '100vh',
-        width: '100vw',
-        alignItems: 'center',
-        justifyContent: 'center',
-        background: '#EDF0F7',
-        padding: 20,
-      }}
-    >
-      <div
-        style={{
-          width: '100%',
-          maxWidth: 460,
-          background: '#ffffff',
-          borderRadius: 10,
-          boxShadow: '0 8px 30px rgba(15, 23, 42, 0.08)',
-          padding: '32px 34px',
-        }}
-      >
+    <div className="fx-auth-card-page">
+      <div className="fx-auth-card">
         <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 20 }}>
           <img src="/images/alpha logo.png" alt="Alpha" style={{ width: 38 }} />
           <span style={{ fontSize: 21, fontWeight: 600, color: '#5e5873' }}>Alpha Passkey Setup</span>
