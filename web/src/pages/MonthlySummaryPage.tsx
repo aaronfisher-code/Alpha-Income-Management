@@ -245,6 +245,26 @@ export function MonthlySummaryPage() {
             </>
           )
         }
+        mobileActions={
+          canExport
+            ? [
+                {
+                  key: 'one-line-export',
+                  label: 'One-line export',
+                  icon: <FxIcon.Upload size={15} />,
+                  disabled: loading,
+                  onClick: () => handleClipboardExport(true),
+                },
+                {
+                  key: 'full-table-export',
+                  label: 'Full table export',
+                  icon: <FxIcon.Upload size={15} />,
+                  disabled: loading,
+                  onClick: () => handleClipboardExport(false),
+                },
+              ]
+            : undefined
+        }
       />
 
       {/* Unified 20-column color-banded summary table with sticky header and sticky green Totals/Daily Avg footer.

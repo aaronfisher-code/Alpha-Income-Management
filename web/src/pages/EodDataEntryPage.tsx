@@ -317,6 +317,19 @@ export function EodDataEntryPage() {
             </button>
           )
         }
+        mobileActions={
+          canExport
+            ? [
+                {
+                  key: 'export-xero',
+                  label: 'Export in Xero Format',
+                  icon: <img src="/images/1200px-Xero_software_logo.svg.png" alt="" />,
+                  disabled: loading,
+                  onClick: handleExportXero,
+                },
+              ]
+            : undefined
+        }
       />
 
       <div className="fx-card" style={{ flex: 1, overflow: 'hidden' }}>

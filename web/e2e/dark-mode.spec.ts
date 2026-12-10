@@ -291,7 +291,7 @@ test('mobile dark mode maintains readable cards, ledgers, and popovers', async (
     ['nav-invoiceTrackingButton', 'Current Invoices'],
     ['nav-basCheckerButton', 'Income Check'],
     ['nav-budgetExpensesButton', 'Daily expenses Calculator'],
-    ['nav-monthlySummaryButton', 'One-line export'],
+    ['nav-monthlySummaryButton', 'Duration of day (0-1)'],
   ] as const) {
     await page.getByLabel('Open navigation menu').click();
     await page.getByTestId(navId).click();

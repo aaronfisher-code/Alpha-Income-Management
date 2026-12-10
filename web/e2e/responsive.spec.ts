@@ -112,26 +112,31 @@ test('mobile viewport (390x844) delivers readable layouts, touch editing, and ze
   }
   await page.getByLabel('Close').click();
 
-  // 3. Account Payments: compact Totals + compact ledger rows with single-tap editing and full-width filter bar
+  // 3. Account Payments: compact Totals + compact ledger rows with single-tap editing and concealed mobile export menu
   await openMobileNavAndGo(page, 'nav-accountPaymentsButton');
   await expect(page.getByText('Payments List:')).toBeVisible();
   await expect(page.getByText('All Suppliers:')).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+  await expect(page.locator('.fx-xero-btn')).toHaveCount(0);
   const payMetrics = await page.evaluate(() => {
     const row = document.querySelector('.fx-pay-mobile-row')!.getBoundingClientRect();
     const bar = document.querySelector('.fx-filter-bar')!.getBoundingClientRect();
-    const xeroBtn = document.querySelector('.fx-xero-btn')!.getBoundingClientRect();
-    const nextBtn = document.querySelector('button[aria-label="Next month"]')!.getBoundingClientRect();
+    const actionsBtn = document.querySelector('[data-testid="mobile-actions-btn"]')!.getBoundingClientRect();
     return {
       rowHeight: Math.round(row.height),
+      barHeight: Math.round(bar.height),
       barRight: Math.round(bar.right),
-      xeroRight: Math.round(xeroBtn.right),
-      nextRight: Math.round(nextBtn.right),
+      actionsRight: Math.round(actionsBtn.right),
     };
   });
   expect(payMetrics.rowHeight).toBeLessThan(100);
-  expect(payMetrics.barRight - payMetrics.xeroRight).toBeLessThanOrEqual(16);
-  expect(payMetrics.barRight - payMetrics.nextRight).toBeLessThanOrEqual(16);
+  expect(payMetrics.barHeight).toBeLessThan(90);
+  expect(payMetrics.barRight - payMetrics.actionsRight).toBeLessThanOrEqual(16);
+  // Tapping the mobile overflow button reveals Export in Xero Format
+  await page.getByTestId('mobile-actions-btn').click();
+  await expect(page.getByRole('menuitem', { name: 'Export in Xero Format' })).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('menuitem', { name: 'Export in Xero Format' })).toHaveCount(0);
 
   await page.locator('.fx-pay-mobile-row').first().click();
   await expect(page.getByText('Edit account payment')).toBeVisible();
@@ -335,27 +340,30 @@ test('mobile viewport (390x844) delivers readable layouts, touch editing, and ze
   });
   expect(budgetOverflow.pageScrollW).toBeLessThanOrEqual(budgetOverflow.pageClientW);
 
-  // 9. Monthly Summary: filter bar export buttons are not overlapped by table card; Date column is sticky
+  // 9. Monthly Summary: export buttons are tucked into compact mobile overflow menu; Date column is sticky
   await openMobileNavAndGo(page, 'nav-monthlySummaryButton');
-  await expect(page.getByText('One-line export')).toBeVisible();
+  await expect(page.getByText('Duration of day (0-1)')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'One-line export' })).toHaveCount(0);
   const monthlyCheck = await page.evaluate(() => {
-    const btn = Array.from(document.querySelectorAll('button')).find((b) =>
-      b.textContent?.includes('One-line export')
-    )!;
+    const bar = document.querySelector('.fx-filter-bar')!;
     const card = document.querySelector('.fx-card')!;
     const firstTh = document.querySelector('table.fx-table thead th:first-child')!;
     const secondTh = document.querySelector('table.fx-table thead th:nth-child(2)')!;
     return {
-      btnBottom: Math.round(btn.getBoundingClientRect().bottom),
+      barBottom: Math.round(bar.getBoundingClientRect().bottom),
       cardTop: Math.round(card.getBoundingClientRect().top),
       firstThPos: getComputedStyle(firstTh).position,
       firstThZ: Number(getComputedStyle(firstTh).zIndex),
       secondThZ: Number(getComputedStyle(secondTh).zIndex),
     };
   });
-  expect(monthlyCheck.btnBottom).toBeLessThanOrEqual(monthlyCheck.cardTop + 2);
+  expect(monthlyCheck.barBottom).toBeLessThanOrEqual(monthlyCheck.cardTop + 2);
   expect(monthlyCheck.firstThPos).toBe('sticky');
   expect(monthlyCheck.firstThZ).toBeGreaterThan(monthlyCheck.secondThZ);
+  await page.getByTestId('mobile-actions-btn').click();
+  await expect(page.getByRole('menuitem', { name: 'One-line export' })).toBeVisible();
+  await expect(page.getByRole('menuitem', { name: 'Full table export' })).toBeVisible();
+  await page.keyboard.press('Escape');
 
   // 10. Settings: zero horizontal overflow and Folder Picker modal fits inside 390px
   await openMobileNavAndGo(page, 'nav-settingsButton');
