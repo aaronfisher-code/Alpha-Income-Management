@@ -266,7 +266,14 @@ export function InvoiceTrackingPage() {
                                 setEditId(null);
                               }
                             }}
-                            style={{ width: '100%', padding: '4px 6px' }}
+                            style={{
+                              width: '100%',
+                              padding: '4px 6px',
+                              background: 'var(--alpha-input-bg)',
+                              color: 'var(--alpha-text-dark)',
+                              border: '1px solid var(--alpha-border)',
+                              borderRadius: 4,
+                            }}
                           />
                         ) : (
                           s.supplierName
@@ -689,7 +696,7 @@ export function InvoiceTrackingPage() {
             <div
               style={{
                 padding: tier === 'tablet' ? '12px 340px 22px 18px' : isMobile ? '10px 14px' : '10px 18px',
-                borderTop: '1px solid #ececef',
+                borderTop: '1px solid var(--alpha-border-subtle)',
                 fontSize: 14,
                 fontWeight: 600,
                 color: 'var(--alpha-text-dark)',
@@ -913,7 +920,7 @@ export function InvoiceTrackingPage() {
             <span className="mfx-field-error">Invoice Already Exists</span>
           )}
           {!lookupStatus.duplicate && lookupStatus.warning && (
-            <span style={{ fontSize: 11.5, color: '#e65100' }}>{lookupStatus.warning}</span>
+            <span style={{ fontSize: 11.5, color: 'var(--alpha-warning-text)' }}>{lookupStatus.warning}</span>
           )}
         </div>
 
@@ -964,7 +971,7 @@ export function InvoiceTrackingPage() {
             style={{
               borderRadius: 6,
               padding: 4,
-              background: invVariancePreview !== null && Math.abs(invVariancePreview) > 0.2 ? '#e53935' : 'transparent',
+              background: invVariancePreview !== null && Math.abs(invVariancePreview) > 0.2 ? 'var(--alpha-alert-solid)' : 'transparent',
               color: invVariancePreview !== null && Math.abs(invVariancePreview) > 0.2 ? '#ffffff' : 'var(--alpha-text-dark)',
             }}
           >
@@ -1027,12 +1034,12 @@ export function InvoiceTrackingPage() {
         {editingCred?.readOnly && (
           <div
             style={{
-              background: '#f3f6ff',
-              border: '1px solid #cddbff',
+              background: 'var(--alpha-info-bg)',
+              border: '1px solid var(--alpha-info-border)',
               borderRadius: 6,
               padding: '10px 12px',
               fontSize: 12.5,
-              color: '#344054',
+              color: 'var(--alpha-info-text)',
               lineHeight: 1.4,
             }}
           >

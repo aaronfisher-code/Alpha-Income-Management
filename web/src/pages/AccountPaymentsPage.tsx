@@ -262,7 +262,14 @@ export function AccountPaymentsPage() {
                               onKeyDown={async (e) => {
                                 if (e.key === 'Enter') await saveEdit(c);
                               }}
-                              style={{ width: '100%', padding: '2px 4px' }}
+                              style={{
+                                width: '100%',
+                                padding: '2px 4px',
+                                background: 'var(--alpha-input-bg)',
+                                color: 'var(--alpha-text-dark)',
+                                border: '1px solid var(--alpha-border)',
+                                borderRadius: 4,
+                              }}
                             />
                           ) : (
                             c.contactName
@@ -277,7 +284,14 @@ export function AccountPaymentsPage() {
                               onKeyDown={async (e) => {
                                 if (e.key === 'Enter') await saveEdit(c);
                               }}
-                              style={{ width: 64, padding: '2px 4px' }}
+                              style={{
+                                width: 64,
+                                padding: '2px 4px',
+                                background: 'var(--alpha-input-bg)',
+                                color: 'var(--alpha-text-dark)',
+                                border: '1px solid var(--alpha-border)',
+                                borderRadius: 4,
+                              }}
                             />
                           ) : (
                             c.accountCode || '200'

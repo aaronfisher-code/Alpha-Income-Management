@@ -2,11 +2,12 @@ import React, { useState } from 'react';
 import { authApi, userApi } from '../api/services';
 import { getBrowserPasskeyAssertion, isWebAuthnSupported } from '../api/webauthn';
 import { useAuth } from './AuthContext';
+import { useTheme } from './ThemeContext';
+import { FxIcon } from '../components/fx/Icons';
 import type { User } from '../types/domain';
 
 /**
- * Exact web counterpart of LogIn.fxml + LogController.java + LogIn.css
- * verified against web/visual-baseline/javafx/01-login.png.
+ * Modern Liquid Glass sign-in experience for Alpha Income Management.
  *
  * Security policy:
  * - Recognized shop computer (mTLS client cert or active temporary fallback):
@@ -16,9 +17,11 @@ import type { User } from '../types/domain';
  */
 export function LoginPage() {
   const { completeLogin, config, configLoaded } = useAuth();
+  const { isDark, toggleTheme } = useTheme();
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [setupUser, setSetupUser] = useState<User | null>(null);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
@@ -115,332 +118,257 @@ export function LoginPage() {
 
   return (
     <div className="fx-login-shell">
-      {/* Left panel: LOGIN BG.jpg + bottom-left Alpha logo */}
-      <div className="login-bg-panel fx-login-brand">
-        <div style={{ display: 'inline-flex', alignItems: 'center', gap: 10 }}>
-          <img
-            src="/images/alpha logo.png"
-            alt="Alpha logo"
-            style={{ width: 55, height: 'auto' }}
-          />
-          <span
-            style={{
-              fontWeight: 600,
-              fontSize: 27,
-              color: '#52d8ef',
-              letterSpacing: '0.01em',
-            }}
-          >
-            Alpha
-          </span>
-        </div>
-      </div>
+      {/* Subtle ambient light orbs behind the frosted glass card */}
+      <div className="fx-login-orb fx-login-orb-1" aria-hidden="true" />
+      <div className="fx-login-orb fx-login-orb-2" aria-hidden="true" />
 
-      {/* Right white panel: maxWidth 639px, padding 0 75px matching LogIn.fxml */}
-      <div className="fx-login-form-pane">
-        {!configLoaded ? (
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
-            <h1 style={{ margin: 0, fontSize: 27, fontWeight: 500, color: '#5e5873' }}>
-              Welcome to Alpha! 👋
-            </h1>
-            <p style={{ margin: 0, fontSize: 15, color: '#6e6b7b' }}>Checking device authorization...</p>
-            <div className="mfx-progress-bar" />
+      {/* Top-right floating theme toggle pill */}
+      <button
+        type="button"
+        className="fx-login-theme-btn"
+        aria-label={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
+        onClick={toggleTheme}
+      >
+        {isDark ? <FxIcon.Sun size={15} /> : <FxIcon.Moon size={15} />}
+        <span>{isDark ? 'Light' : 'Dark'}</span>
+      </button>
+
+      {/* Centered Liquid Glass split card (desktop) / floating card (tablet & mobile) */}
+      <div className="fx-login-card">
+        {/* Brand showcase panel (left column on desktop, integrated banner on tablet/mobile) */}
+        <div className="login-bg-panel fx-login-brand">
+          <div className="fx-login-brand-scrim" aria-hidden="true" />
+
+          <div className="fx-login-brand-top">
+            <div className="fx-login-logo-badge">
+              <img src="/images/alpha logo.png" alt="Alpha logo" className="fx-login-logo-img" />
+            </div>
+            <div className="fx-login-brand-wordmark">
+              <span className="fx-login-brand-name">Alpha</span>
+              <span className="fx-login-brand-sub">Income Management</span>
+            </div>
           </div>
-        ) : allowPassword ? (
-          <form onSubmit={handlePasswordSubmit} style={{ display: 'flex', flexDirection: 'column' }}>
-            {!config.mockMode && config.isShopDevice && (
-              <div
-                data-testid="shop-device-badge"
-                style={{
-                  alignSelf: 'flex-start',
-                  marginBottom: 14,
-                  padding: '4px 10px',
-                  borderRadius: 999,
-                  fontSize: 12,
-                  fontWeight: 600,
-                  background: config.shopAuthMethod === 'fallback' ? '#FFF4E5' : '#E8F7EE',
-                  color: config.shopAuthMethod === 'fallback' ? '#9A5B00' : '#1B7A43',
-                  border:
-                    config.shopAuthMethod === 'fallback'
-                      ? '1px solid #FFD599'
-                      : '1px solid #BCE5CC',
-                }}
-              >
-                {config.shopAuthMethod === 'fallback'
-                  ? `Temporary Shop Access · ${config.shopDeviceLabel || 'Override active'}`
-                  : `Authorized Shop Computer${config.shopDeviceLabel ? ` · ${config.shopDeviceLabel}` : ''}`}
-              </div>
-            )}
 
-            <h1
-              style={{
-                margin: '0 0 15px 0',
-                fontSize: 27,
-                fontWeight: 500,
-                color: '#5e5873',
-              }}
-            >
-              Welcome to Alpha! 👋
-            </h1>
-            <p
-              style={{
-                margin: '0 0 25px 0',
-                fontSize: 16,
-                fontWeight: 400,
-                color: '#6e6b7b',
-              }}
-            >
-              {setupUser
-                ? `Set a new password for ${setupUser.username}`
-                : 'Enter your details below to sign in'}
+          <div className="fx-login-brand-hero">
+            <p className="fx-login-brand-tagline">
+              Pharmacy operations, unified in one workspace.
             </p>
+            <div className="fx-login-feature-pills">
+              <span className="fx-login-feature-pill">Live Z-Office Sync</span>
+              <span className="fx-login-feature-pill">Document AI Review</span>
+              <span className="fx-login-feature-pill">Rostering &amp; Targets</span>
+            </div>
+          </div>
 
-            <label
-              htmlFor="login-username"
-              style={{ fontSize: 14, color: '#5e5873', marginBottom: 4 }}
-            >
-              Username
-            </label>
-            <input
-              id="login-username"
-              type="text"
-              autoFocus
-              autoComplete="username"
-              disabled={Boolean(setupUser) || loading}
-              placeholder="Enter your username"
-              value={username}
-              onChange={(e) => setUsername(e.target.value)}
-              style={{
-                background: '#ffffff',
-                border: '1px solid #B2BAC9',
-                borderRadius: 5,
-                padding: '10px 12px',
-                fontSize: 17,
-                color: '#6e6b7b',
-                marginBottom: 12,
-                outline: 'none',
-              }}
-            />
+          <div className="fx-login-brand-footer">
+            <span>
+              Alpha Web
+              {config.version
+                ? ` · ${/^\d/.test(config.version) ? `v${config.version}` : config.version}`
+                : ''}
+            </span>
+          </div>
+        </div>
 
-            <label
-              htmlFor="login-password"
-              style={{ fontSize: 14, color: '#5e5873', marginBottom: 4 }}
-            >
-              {setupUser ? 'New Password' : 'Password'}
-            </label>
-            <input
-              id="login-password"
-              type="password"
-              autoComplete="off"
-              disabled={loading}
-              placeholder={setupUser ? 'Enter your new password' : 'Enter your password'}
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              style={{
-                background: '#ffffff',
-                border: '1px solid #B2BAC9',
-                borderRadius: 5,
-                padding: '10px 12px',
-                fontSize: 17,
-                color: '#6e6b7b',
-                marginBottom: 12,
-                outline: 'none',
-              }}
-            />
+        {/* Frosted glass sign-in form panel */}
+        <div className="fx-login-form-pane">
+          {!configLoaded ? (
+            <div className="fx-login-loading-state">
+              <h1 className="fx-login-heading">Welcome to Alpha!</h1>
+              <p className="fx-login-subtitle">Checking device authorization...</p>
+              <div className="mfx-progress-bar" />
+            </div>
+          ) : allowPassword ? (
+            <form onSubmit={handlePasswordSubmit} className="fx-login-form">
+              {!config.mockMode && config.isShopDevice && (
+                <div
+                  data-testid="shop-device-badge"
+                  className={`fx-login-status-pill${config.shopAuthMethod === 'fallback' ? ' warning' : ' success'}`}
+                >
+                  <span className="fx-login-status-dot" aria-hidden="true" />
+                  <span>
+                    {config.shopAuthMethod === 'fallback'
+                      ? `Temporary Shop Access · ${config.shopDeviceLabel || 'Override active'}`
+                      : `Authorized Shop Computer${config.shopDeviceLabel ? ` · ${config.shopDeviceLabel}` : ''}`}
+                  </span>
+                </div>
+              )}
 
-            {/* Reserve matching vertical rhythm from LogIn.fxml hidden confirmPassword fields */}
-            <div className="fx-login-spacer">
-              {setupUser && (
-                <>
-                  <label
-                    htmlFor="login-confirm-password"
-                    style={{ fontSize: 14, color: '#5e5873', marginBottom: 4 }}
+              <div className="fx-login-header">
+                <h1 className="fx-login-heading">
+                  {setupUser ? 'Set your password' : 'Welcome to Alpha!'}
+                </h1>
+                <p className="fx-login-subtitle">
+                  {setupUser
+                    ? `Create a password for ${setupUser.username} to continue`
+                    : 'Sign in with your account details to continue'}
+                </p>
+              </div>
+
+              <div className="fx-login-field">
+                <label htmlFor="login-username" className="fx-login-label">
+                  Username
+                </label>
+                <div className={`fx-login-input-wrap${Boolean(setupUser) || loading ? ' disabled' : ''}`}>
+                  <span className="fx-login-input-icon" aria-hidden="true">
+                    <FxIcon.User size={16} />
+                  </span>
+                  <input
+                    id="login-username"
+                    type="text"
+                    autoFocus
+                    autoComplete="username"
+                    disabled={Boolean(setupUser) || loading}
+                    placeholder="Enter your username"
+                    value={username}
+                    onChange={(e) => setUsername(e.target.value)}
+                  />
+                </div>
+              </div>
+
+              <div className="fx-login-field">
+                <label htmlFor="login-password" className="fx-login-label">
+                  {setupUser ? 'New Password' : 'Password'}
+                </label>
+                <div className={`fx-login-input-wrap${loading ? ' disabled' : ''}`}>
+                  <span className="fx-login-input-icon" aria-hidden="true">
+                    <FxIcon.Lock size={15} />
+                  </span>
+                  <input
+                    id="login-password"
+                    type={showPassword ? 'text' : 'password'}
+                    autoComplete={setupUser ? 'new-password' : 'current-password'}
+                    disabled={loading}
+                    placeholder={setupUser ? 'Enter your new password' : 'Enter your password'}
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                  />
+                  <button
+                    type="button"
+                    className="fx-login-eye-btn"
+                    aria-label={showPassword ? 'Hide characters' : 'Reveal characters'}
+                    title={showPassword ? 'Hide password' : 'Show password'}
+                    onClick={() => setShowPassword((v) => !v)}
+                    tabIndex={-1}
                   >
+                    {showPassword ? <FxIcon.EyeOff size={16} /> : <FxIcon.Eye size={16} />}
+                  </button>
+                </div>
+              </div>
+
+              {setupUser && (
+                <div className="fx-login-field fx-login-setup-reveal">
+                  <label htmlFor="login-confirm-password" className="fx-login-label">
                     Confirm Password
                   </label>
-                  <input
-                    id="login-confirm-password"
-                    type="password"
-                    autoComplete="new-password"
+                  <div className={`fx-login-input-wrap${loading ? ' disabled' : ''}`}>
+                    <span className="fx-login-input-icon" aria-hidden="true">
+                      <FxIcon.Lock size={15} />
+                    </span>
+                    <input
+                      id="login-confirm-password"
+                      type={showPassword ? 'text' : 'password'}
+                      autoComplete="new-password"
+                      disabled={loading}
+                      placeholder="Confirm your password"
+                      value={confirmPassword}
+                      onChange={(e) => setConfirmPassword(e.target.value)}
+                    />
+                  </div>
+                </div>
+              )}
+
+              {error ? (
+                <div role="alert" className="fx-login-error">
+                  {error}
+                </div>
+              ) : (
+                <div role="alert" className="fx-login-error-empty" />
+              )}
+
+              <button
+                type="submit"
+                className="mfx-btn mfx-btn-primary fx-login-submit"
+                disabled={loading}
+              >
+                {loading && <span className="mfx-spinner" style={{ width: 15, height: 15, borderWidth: 2 }} />}
+                <span>{setupUser ? 'Set password & Sign in' : 'Sign in'}</span>
+              </button>
+
+              {showPasskeyOption && !setupUser && (
+                <>
+                  <div className="fx-login-divider">
+                    <span>or</span>
+                  </div>
+                  <button
+                    type="button"
+                    className="mfx-btn mfx-btn-outline-primary fx-login-passkey-btn"
                     disabled={loading}
-                    placeholder="Confirm your password"
-                    value={confirmPassword}
-                    onChange={(e) => setConfirmPassword(e.target.value)}
-                    style={{
-                      background: '#ffffff',
-                      border: '1px solid #B2BAC9',
-                      borderRadius: 5,
-                      padding: '10px 12px',
-                      fontSize: 17,
-                      color: '#6e6b7b',
-                      outline: 'none',
-                    }}
-                  />
+                    onClick={() => handlePasskeySignIn()}
+                    data-testid="passkey-signin-btn"
+                  >
+                    <FxIcon.Key size={15} />
+                    <span>Sign in with Passkey</span>
+                  </button>
                 </>
               )}
-            </div>
 
-            <div
-              role="alert"
-              style={{
-                minHeight: 20,
-                marginTop: 8,
-                textAlign: 'center',
-                color: '#d32f2f',
-                fontSize: 13,
-              }}
-            >
-              {error}
-            </div>
+              {loading && (
+                <div style={{ marginTop: 8 }}>
+                  <div className="mfx-progress-bar" />
+                </div>
+              )}
 
-            <button
-              type="submit"
-              disabled={loading}
-              style={{
-                marginTop: 10,
-                width: '100%',
-                background: '#0F60FF',
-                color: '#ffffff',
-                border: 'none',
-                borderRadius: 5,
-                padding: '11px 16px',
-                fontSize: 16,
-                fontWeight: 600,
-                cursor: loading ? 'wait' : 'pointer',
-              }}
-            >
-              {setupUser ? 'Set password & Sign in' : 'Sign in'}
-            </button>
+              {config.mockMode && (
+                <div className="fx-login-demo-hint">
+                  Demo / Mock API active &middot; sign in with <strong>admin / admin</strong>
+                </div>
+              )}
+            </form>
+          ) : (
+            <form onSubmit={handlePasskeySignIn} className="fx-login-form">
+              <div data-testid="remote-device-badge" className="fx-login-status-pill primary">
+                <span className="fx-login-status-dot" aria-hidden="true" />
+                <span>Remote Device &middot; Passkey Required</span>
+              </div>
 
-            {showPasskeyOption && !setupUser && (
+              <div className="fx-login-header">
+                <h1 className="fx-login-heading">Welcome to Alpha!</h1>
+                <p className="fx-login-subtitle">
+                  This device is not an authorized shop computer. Sign in with your registered Passkey to continue.
+                </p>
+              </div>
+
+              {error ? (
+                <div role="alert" className="fx-login-error">
+                  {error}
+                </div>
+              ) : (
+                <div role="alert" className="fx-login-error-empty" />
+              )}
+
               <button
-                type="button"
+                type="submit"
+                className="mfx-btn mfx-btn-primary fx-login-submit"
                 disabled={loading}
-                onClick={() => handlePasskeySignIn()}
                 data-testid="passkey-signin-btn"
-                style={{
-                  marginTop: 10,
-                  width: '100%',
-                  background: '#F4F7FF',
-                  color: '#0F60FF',
-                  border: '1px solid #C6D8FF',
-                  borderRadius: 5,
-                  padding: '10px 16px',
-                  fontSize: 15,
-                  fontWeight: 600,
-                  cursor: loading ? 'wait' : 'pointer',
-                }}
               >
-                Sign in with Passkey
+                <FxIcon.Key size={16} />
+                <span>{loading ? 'Waiting for Passkey...' : 'Sign in with Passkey'}</span>
               </button>
-            )}
 
-            {loading && (
-              <div style={{ marginTop: 10 }}>
-                <div className="mfx-progress-bar" />
+              {loading && (
+                <div style={{ marginTop: 8 }}>
+                  <div className="mfx-progress-bar" />
+                </div>
+              )}
+
+              <div className="fx-login-remote-note">
+                Need remote access on a new phone or laptop? Ask an administrator for a one-time Passkey invite link.
               </div>
-            )}
-
-            {config.mockMode && (
-              <div style={{ marginTop: 18, fontSize: 12, color: '#8c8a99', textAlign: 'center' }}>
-                Demo / Mock API active &middot; sign in with <strong>admin / admin</strong>
-              </div>
-            )}
-          </form>
-        ) : (
-          <form onSubmit={handlePasskeySignIn} style={{ display: 'flex', flexDirection: 'column' }}>
-            <div
-              data-testid="remote-device-badge"
-              style={{
-                alignSelf: 'flex-start',
-                marginBottom: 14,
-                padding: '4px 10px',
-                borderRadius: 999,
-                fontSize: 12,
-                fontWeight: 600,
-                background: '#EEF4FF',
-                color: '#0F60FF',
-                border: '1px solid #C6D8FF',
-              }}
-            >
-              Remote Device &middot; Passkey Required
-            </div>
-
-            <h1
-              style={{
-                margin: '0 0 12px 0',
-                fontSize: 27,
-                fontWeight: 500,
-                color: '#5e5873',
-              }}
-            >
-              Welcome to Alpha! 👋
-            </h1>
-            <p
-              style={{
-                margin: '0 0 24px 0',
-                fontSize: 15,
-                lineHeight: 1.5,
-                color: '#6e6b7b',
-              }}
-            >
-              This device is not an authorized shop computer. Sign in with your registered Passkey to continue.
-            </p>
-
-            <div
-              role="alert"
-              style={{
-                minHeight: 20,
-                marginBottom: 8,
-                textAlign: 'center',
-                color: '#d32f2f',
-                fontSize: 13,
-              }}
-            >
-              {error}
-            </div>
-
-            <button
-              type="submit"
-              disabled={loading}
-              data-testid="passkey-signin-btn"
-              style={{
-                width: '100%',
-                background: '#0F60FF',
-                color: '#ffffff',
-                border: 'none',
-                borderRadius: 5,
-                padding: '12px 16px',
-                fontSize: 16,
-                fontWeight: 600,
-                cursor: loading ? 'wait' : 'pointer',
-              }}
-            >
-              {loading ? 'Waiting for Passkey...' : 'Sign in with Passkey'}
-            </button>
-
-            {loading && (
-              <div style={{ marginTop: 10 }}>
-                <div className="mfx-progress-bar" />
-              </div>
-            )}
-
-            <div
-              style={{
-                marginTop: 22,
-                padding: '12px 14px',
-                borderRadius: 6,
-                background: '#F8FAFC',
-                border: '1px solid #E2E8F0',
-                fontSize: 13,
-                lineHeight: 1.5,
-                color: '#64748B',
-              }}
-            >
-              Need remote access on a new phone or laptop? Ask an administrator for a one-time Passkey invite link.
-            </div>
-          </form>
-        )}
+            </form>
+          )}
+        </div>
       </div>
     </div>
   );

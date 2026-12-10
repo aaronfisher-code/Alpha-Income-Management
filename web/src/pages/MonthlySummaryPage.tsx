@@ -62,21 +62,21 @@ const COLUMNS: ColDef[] = [
 ];
 
 const BAND_HEADER_BG: Record<ColDef['band'], string> = {
-  default: '#F3F2F7',
-  yellow: '#ffd966',
-  blue: '#8db3e2',
-  orange: '#fabf8f',
-  red: '#e06666',
-  green: '#b6d7a8',
+  default: 'var(--ms-default-hdr)',
+  yellow: 'var(--ms-yellow-hdr)',
+  blue: 'var(--ms-blue-hdr)',
+  orange: 'var(--ms-orange-hdr)',
+  red: 'var(--ms-red-hdr)',
+  green: 'var(--ms-green-hdr)',
 };
 
 const BAND_CELL_BG: Record<ColDef['band'], string> = {
   default: 'transparent',
-  yellow: 'rgba(255, 244, 215, 0.5)',
-  blue: 'rgba(141, 179, 226, 0.3)',
-  orange: 'rgba(250, 191, 143, 0.3)',
-  red: 'rgba(224, 102, 102, 0.3)',
-  green: 'rgba(182, 215, 168, 0.3)',
+  yellow: 'var(--ms-yellow-cell)',
+  blue: 'var(--ms-blue-cell)',
+  orange: 'var(--ms-orange-cell)',
+  red: 'var(--ms-red-cell)',
+  green: 'var(--ms-green-cell)',
 };
 
 /**
@@ -214,7 +214,7 @@ export function MonthlySummaryPage() {
   const totalTableWidth = COLUMNS.reduce((a, c) => a + c.width, 0);
 
   return (
-    <div className="fx-page" style={{ overflow: 'hidden' }}>
+    <div className="fx-page fx-page-compact" style={{ overflow: 'hidden' }}>
       <MonthYearSelector
         yearMonth={yearMonth}
         onChange={(ym) => setCurrentDate(`${ym}-01`)}
@@ -263,8 +263,9 @@ export function MonthlySummaryPage() {
                         width: isFill ? undefined : col.width,
                         minWidth: col.width,
                         background: BAND_HEADER_BG[col.band],
-                        color: '#3f3d4b',
-                        height: 62,
+                        color: 'var(--ms-hdr-text)',
+                        height: isCompact ? 56 : 52,
+                        padding: '6px 8px',
                         fontSize: 11,
                         lineHeight: 1.2,
                         zIndex: idx === 0 && isCompact ? 5 : 3,
@@ -278,7 +279,7 @@ export function MonthlySummaryPage() {
             </thead>
             <tbody>
               {rows.map((r) => (
-                <tr key={r.date} style={{ height: 26 }}>
+                <tr key={r.date} style={{ height: isCompact ? 26 : 23 }}>
                   {COLUMNS.map((col, idx) => {
                     const isFill = idx === COLUMNS.length - 1;
                     return (
@@ -289,7 +290,9 @@ export function MonthlySummaryPage() {
                           width: isFill ? undefined : col.width,
                           minWidth: col.width,
                           background: BAND_CELL_BG[col.band],
-                          padding: '4px 8px',
+                          padding: isCompact ? '4px 8px' : '3px 8px',
+                          fontSize: 12,
+                          lineHeight: 1.25,
                           overflow: 'hidden',
                           textOverflow: 'ellipsis',
                           whiteSpace: 'nowrap',
@@ -307,7 +310,9 @@ export function MonthlySummaryPage() {
                 position: 'sticky',
                 bottom: 0,
                 zIndex: 3,
-                boxShadow: '0 -2px 0 #b8d3b0, 0 -4px 10px rgba(0, 0, 0, 0.06)',
+                WebkitBackdropFilter: 'var(--glass-blur-sm)',
+                backdropFilter: 'var(--glass-blur-sm)',
+                boxShadow: '0 -2px 0 var(--ms-footer-border), 0 -6px 16px rgba(0, 0, 0, 0.10)',
               }}
             >
               {[totalsRow, averagesRow]
@@ -316,9 +321,9 @@ export function MonthlySummaryPage() {
                   <tr
                     key={r.date}
                     style={{
-                      height: 32,
+                      height: isCompact ? 30 : 28,
                       fontWeight: 600,
-                      borderTop: rowIdx === 0 ? '2px solid #b8d3b0' : '1px solid #cce0c6',
+                      borderTop: rowIdx === 0 ? '2px solid var(--ms-footer-border)' : '1px solid var(--ms-footer-border-inner)',
                     }}
                   >
                     {COLUMNS.map((col, idx) => {
@@ -329,8 +334,10 @@ export function MonthlySummaryPage() {
                           style={{
                             width: isFill ? undefined : col.width,
                             minWidth: col.width,
-                            background: '#e4f0df',
-                            padding: '5px 8px',
+                            background: 'var(--ms-footer-bg)',
+                            color: 'var(--ms-footer-text)',
+                            padding: isCompact ? '5px 8px' : '4px 8px',
+                            fontSize: 12,
                             textAlign: 'center',
                           }}
                         >

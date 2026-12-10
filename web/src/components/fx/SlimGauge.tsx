@@ -33,9 +33,9 @@ export function GaugeTile({ gauge }: GaugeTileProps) {
 
   return (
     <div className="fx-tile fx-gauge-tile">
-      <div style={{ textAlign: 'center', paddingTop: 6, flexShrink: 0 }}>
+      <div style={{ textAlign: 'center', paddingTop: 2, flexShrink: 0 }}>
         <div className="fx-graph-title">{gauge.title}</div>
-        <div style={{ fontSize: 12.5, color: 'var(--alpha-text)', marginTop: 2 }}>
+        <div style={{ fontSize: 12, color: 'var(--alpha-text)', marginTop: 1 }}>
           {gauge.subtitle}
         </div>
       </div>
@@ -48,7 +48,7 @@ export function GaugeTile({ gauge }: GaugeTileProps) {
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'center',
-          padding: '4px 24px 4px',
+          padding: '2px 20px 2px',
         }}
       >
         <svg viewBox="0 0 200 200" preserveAspectRatio="xMidYMid meet">
@@ -57,7 +57,7 @@ export function GaugeTile({ gauge }: GaugeTileProps) {
             cy={cy}
             r={r}
             fill="none"
-            stroke="#F3F2F7"
+            stroke="var(--gauge-track)"
             strokeWidth="8"
           />
           {ratio > 0 && (
@@ -66,7 +66,7 @@ export function GaugeTile({ gauge }: GaugeTileProps) {
               cy={cy}
               r={r}
               fill="none"
-              stroke="#0F60FF"
+              stroke="var(--alpha-primary)"
               strokeWidth="8"
               strokeLinecap="round"
               strokeDasharray={circumference}
@@ -92,7 +92,7 @@ export function GaugeTile({ gauge }: GaugeTileProps) {
             textAnchor="middle"
             fontSize={valueFontSize}
             fontWeight="300"
-            fill="#6e6b7b"
+            fill="var(--gauge-value)"
           >
             {displayText}
           </text>
@@ -104,7 +104,7 @@ export function GaugeTile({ gauge }: GaugeTileProps) {
           textAlign: 'center',
           fontSize: 12,
           color: 'var(--alpha-text)',
-          paddingBottom: 6,
+          paddingBottom: 2,
           flexShrink: 0,
         }}
       >

@@ -5,6 +5,16 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Alpha Income Management</title>
     <link rel="icon" type="image/png" href="/images/alpha logo.png" />
+    <script>
+      (function () {
+        try {
+          var t = localStorage.getItem('alpha_theme');
+          if (t === 'dark' || t === 'light') {
+            document.documentElement.dataset.theme = t;
+          }
+        } catch (e) {}
+      })();
+    </script>
   </head>
   <body>
     <div id="root"></div>

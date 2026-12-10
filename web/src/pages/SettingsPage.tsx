@@ -169,7 +169,7 @@ export function SettingsPage() {
 
         return (
           <div style={{ width: 'min(650px, 100%)', display: 'flex', flexDirection: 'column', gap: 12, paddingTop: 10 }}>
-            <h3 style={{ margin: 0, fontSize: 17, color: '#283046' }}>Google Drive watched folders</h3>
+            <h3 style={{ margin: 0, fontSize: 17, color: 'var(--alpha-text-dark)' }}>Google Drive watched folders</h3>
 
             <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
               <button
@@ -181,13 +181,13 @@ export function SettingsPage() {
               >
                 &lsaquo; Back
               </button>
-              <span style={{ fontSize: 13, color: '#6e6b7b' }}>
+              <span style={{ fontSize: 13, color: 'var(--alpha-text)' }}>
                 {pathStack.map((p) => p.name).join(' / ')}
               </span>
               {busy && <span className="mfx-spinner" />}
             </div>
 
-            <div style={{ border: '1px solid var(--alpha-border)', borderRadius: 6, height: 220, overflowY: 'auto' }}>
+            <div style={{ border: '1px solid var(--alpha-border)', borderRadius: 6, height: 220, overflowY: 'auto', background: 'var(--alpha-input-bg)' }}>
               {folders.length === 0 ? (
                 <div className="fx-table-empty">No subfolders found</div>
               ) : (
@@ -200,9 +200,9 @@ export function SettingsPage() {
                       padding: '8px 12px',
                       cursor: 'pointer',
                       fontSize: 13,
-                      background: selectedBrowseId === f.id ? '#e5eeff' : 'transparent',
-                      color: selectedBrowseId === f.id ? '#0f60ff' : '#283046',
-                      borderBottom: '1px solid #f0f0f5',
+                      background: selectedBrowseId === f.id ? 'var(--alpha-primary-tint)' : 'transparent',
+                      color: selectedBrowseId === f.id ? 'var(--alpha-primary-text)' : 'var(--alpha-text-dark)',
+                      borderBottom: '1px solid var(--alpha-border-subtle)',
                     }}
                   >
                     &#128193; {f.name}
@@ -225,7 +225,7 @@ export function SettingsPage() {
               <select
                 value={watchKind}
                 onChange={(e) => setWatchKind(e.target.value as FolderKind)}
-                style={{ height: 36, maxWidth: '100%', borderRadius: 5, border: '1px solid var(--alpha-border)', padding: '0 10px' }}
+                style={{ height: 36, maxWidth: '100%', borderRadius: 5, border: '1px solid var(--alpha-border)', padding: '0 10px', background: 'var(--alpha-input-bg)', color: 'var(--alpha-text-dark)' }}
               >
                 <option value="INVOICE">MARKED_OFF invoice folder</option>
                 <option value="STATEMENT">Statement folder</option>
@@ -247,8 +247,8 @@ export function SettingsPage() {
               </button>
             </div>
 
-            <div style={{ fontSize: 13, fontWeight: 600, color: '#283046' }}>Watched folders</div>
-            <div style={{ border: '1px solid var(--alpha-border)', borderRadius: 6, height: 140, overflowY: 'auto' }}>
+            <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--alpha-text-dark)' }}>Watched folders</div>
+            <div style={{ border: '1px solid var(--alpha-border)', borderRadius: 6, height: 140, overflowY: 'auto', background: 'var(--alpha-input-bg)' }}>
               {draftWatched.length === 0 ? (
                 <div className="fx-table-empty">No folders selected</div>
               ) : (
@@ -261,11 +261,12 @@ export function SettingsPage() {
                       padding: '8px 12px',
                       cursor: 'pointer',
                       fontSize: 13,
-                      background: selectedWatchedIdx === idx ? '#e5eeff' : 'transparent',
+                      background: selectedWatchedIdx === idx ? 'var(--alpha-primary-tint)' : 'transparent',
+                      color: 'var(--alpha-text-dark)',
                     }}
                   >
                     <span>{w.folderName}</span>
-                    <span style={{ fontSize: 11.5, color: '#6e6b7b' }}>
+                    <span style={{ fontSize: 11.5, color: 'var(--alpha-text)' }}>
                       {w.kind === 'INVOICE' ? 'MARKED_OFF invoice folder' : 'Statement folder'}
                     </span>
                   </div>
@@ -344,16 +345,16 @@ export function SettingsPage() {
         {/* Header matching 16-settings.png */}
         <div className="fx-settings-header">
           <div>
-            <div style={{ fontSize: 11, fontWeight: 700, color: '#0f60ff', letterSpacing: '0.06em' }}>
+            <div style={{ fontSize: 11, fontWeight: 700, color: 'var(--alpha-primary-text)', letterSpacing: '0.06em' }}>
               APP SETTINGS
             </div>
-            <h1 style={{ margin: '4px 0', fontSize: 26, fontWeight: 600, color: '#283046' }}>
+            <h1 style={{ margin: '4px 0', fontSize: 26, fontWeight: 600, color: 'var(--alpha-text-dark)' }}>
               Google Drive document scanning
             </h1>
-            <div style={{ fontSize: 13.5, color: '#6e6b7b' }}>
+            <div style={{ fontSize: 13.5, color: 'var(--alpha-text)' }}>
               Configure the source account, watched folders, and automatic schedule for the selected store.
             </div>
-            <div style={{ fontSize: 14, fontWeight: 600, color: '#0f60ff', marginTop: 10 }}>
+            <div style={{ fontSize: 14, fontWeight: 600, color: 'var(--alpha-primary-text)', marginTop: 10 }}>
               {currentStore ? currentStore.storeName : 'Selected store'}
             </div>
           </div>
@@ -367,13 +368,13 @@ export function SettingsPage() {
 
         {/* Card 1: Google account */}
         <section className="fx-settings-card">
-          <h2 style={{ margin: 0, fontSize: 17, fontWeight: 600, color: '#283046' }}>Google account</h2>
-          <p style={{ margin: 0, fontSize: 13, color: '#6e6b7b' }}>
+          <h2 style={{ margin: 0, fontSize: 17, fontWeight: 600, color: 'var(--alpha-text-dark)' }}>Google account</h2>
+          <p style={{ margin: 0, fontSize: 13, color: 'var(--alpha-text)' }}>
             Authorization is saved per store in Alpha API. It grants the background scanner permission to read, rename, move, and trash source PDFs while nobody has the app open.
           </p>
-          <div style={{ fontSize: 13.5, color: '#283046' }}>
+          <div style={{ fontSize: 13.5, color: 'var(--alpha-text-dark)' }}>
             Connection{' '}
-            <strong style={{ color: driveStatus?.connected ? '#16803c' : '#6e6b7b' }}>
+            <strong style={{ color: driveStatus?.connected ? 'var(--alpha-success-text)' : 'var(--alpha-text)' }}>
               {loading && !driveStatus
                 ? 'Loading...'
                 : driveStatus?.connected
@@ -381,10 +382,10 @@ export function SettingsPage() {
                   : 'Not connected'}
             </strong>
           </div>
-          <div style={{ fontSize: 13.5, color: '#283046' }}>
+          <div style={{ fontSize: 13.5, color: 'var(--alpha-text-dark)' }}>
             Account <strong>{driveStatus?.account || '—'}</strong>
           </div>
-          <div style={{ fontSize: 12.5, color: '#6e6b7b' }}>
+          <div style={{ fontSize: 12.5, color: 'var(--alpha-text)' }}>
             {driveStatus?.scannerConfigured
               ? 'Gemini document extraction is configured on Alpha API.'
               : 'Gemini document extraction is not configured on Alpha API.'}
@@ -420,8 +421,8 @@ export function SettingsPage() {
 
         {/* Card 2: Pharmacy data connection */}
         <section className="fx-settings-card">
-          <h2 style={{ margin: 0, fontSize: 17, fontWeight: 600, color: '#283046' }}>Pharmacy data connection</h2>
-          <p style={{ margin: 0, fontSize: 13, color: '#6e6b7b' }}>
+          <h2 style={{ margin: 0, fontSize: 17, fontWeight: 600, color: 'var(--alpha-text-dark)' }}>Pharmacy data connection</h2>
+          <p style={{ margin: 0, fontSize: 13, color: 'var(--alpha-text)' }}>
             Run a read-only end-to-end check through Alpha API, the Z forwarder, and the pharmacy SQL Server.
           </p>
           <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
@@ -434,7 +435,7 @@ export function SettingsPage() {
               {zTesting ? 'Testing...' : 'Test Z connection'}
             </button>
             {!config.zLiveEnabled && (
-              <span style={{ fontSize: 13, color: '#6e6b7b' }}>Disabled in this installation</span>
+              <span style={{ fontSize: 13, color: 'var(--alpha-text)' }}>Disabled in this installation</span>
             )}
             {zResult && (
               <span
@@ -443,23 +444,23 @@ export function SettingsPage() {
                   fontWeight: 500,
                   color:
                     zResult.agentConnected && zResult.sqlQuerySucceeded
-                      ? '#16803c'
+                      ? 'var(--alpha-success-text)'
                       : zResult.agentConnected
-                        ? '#9a6700'
-                        : '#a61b29',
+                        ? 'var(--alpha-warning-text)'
+                        : 'var(--alpha-danger-text)',
                 }}
               >
                 {zResult.message} ({zResult.rowCount} rows in {zResult.elapsedMs}ms)
               </span>
             )}
-            {zError && <span style={{ fontSize: 13, color: '#a61b29' }}>{zError}</span>}
+            {zError && <span style={{ fontSize: 13, color: 'var(--alpha-danger-text)' }}>{zError}</span>}
           </div>
         </section>
 
         {/* Card 3: Watched folders */}
         <section className="fx-settings-card">
           <div className="fx-settings-card-header">
-            <h2 style={{ margin: 0, fontSize: 17, fontWeight: 600, color: '#283046' }}>Watched folders</h2>
+            <h2 style={{ margin: 0, fontSize: 17, fontWeight: 600, color: 'var(--alpha-text-dark)' }}>Watched folders</h2>
             <button
               type="button"
               className="mfx-btn mfx-btn-outline"
@@ -469,17 +470,18 @@ export function SettingsPage() {
               Configure folders
             </button>
           </div>
-          <p style={{ margin: 0, fontSize: 13, color: '#6e6b7b' }}>
+          <p style={{ margin: 0, fontSize: 13, color: 'var(--alpha-text)' }}>
             Invoice folders accept direct-child PDFs containing MARKED_OFF in the filename. Statement folders accept every direct-child PDF.
           </p>
           <div
             style={{
-              border: '1px solid #e2e1e7',
+              border: '1px solid var(--alpha-border-light)',
               borderRadius: 6,
               height: 150,
               overflowY: 'auto',
               WebkitOverflowScrolling: 'touch',
               padding: 8,
+              background: 'var(--alpha-input-bg)',
             }}
           >
             {watchFolders.length === 0 ? (
@@ -490,8 +492,8 @@ export function SettingsPage() {
                   key={wf.id}
                   className="fx-settings-list-row"
                 >
-                  <span style={{ color: '#283046', fontWeight: 500 }}>{wf.folderName}</span>
-                  <span style={{ color: '#6e6b7b', fontSize: 12.5 }}>
+                  <span style={{ color: 'var(--alpha-text-dark)', fontWeight: 500 }}>{wf.folderName}</span>
+                  <span style={{ color: 'var(--alpha-text)', fontSize: 12.5 }}>
                     {wf.kind === 'INVOICE' ? 'MARKED_OFF invoice folder' : 'Statement folder'}
                   </span>
                 </div>
@@ -502,7 +504,7 @@ export function SettingsPage() {
 
         {/* Card 4: Automatic scanning */}
         <section className="fx-settings-card" style={{ gap: 12 }}>
-          <h2 style={{ margin: 0, fontSize: 17, fontWeight: 600, color: '#283046' }}>Automatic scanning</h2>
+          <h2 style={{ margin: 0, fontSize: 17, fontWeight: 600, color: 'var(--alpha-text-dark)' }}>Automatic scanning</h2>
           <label className="mfx-checkbox">
             <input
               type="checkbox"
@@ -512,18 +514,33 @@ export function SettingsPage() {
             <span>Enable automatic scans</span>
           </label>
           <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
-            <span style={{ fontSize: 13.5 }}>Every</span>
+            <span style={{ fontSize: 13.5, color: 'var(--alpha-text-dark)' }}>Every</span>
             <input
               type="number"
               min={1}
               value={intervalVal}
               onChange={(e) => setIntervalVal(e.target.value)}
-              style={{ width: 84, height: 36, border: '1px solid var(--alpha-border)', borderRadius: 5, padding: '0 10px' }}
+              style={{
+                width: 84,
+                height: 36,
+                border: '1px solid var(--alpha-border)',
+                borderRadius: 5,
+                padding: '0 10px',
+                background: 'var(--alpha-input-bg)',
+                color: 'var(--alpha-text-dark)',
+              }}
             />
             <select
               value={intervalUnit}
               onChange={(e) => setIntervalUnit(e.target.value as ScanIntervalUnit)}
-              style={{ height: 36, border: '1px solid var(--alpha-border)', borderRadius: 5, padding: '0 10px' }}
+              style={{
+                height: 36,
+                border: '1px solid var(--alpha-border)',
+                borderRadius: 5,
+                padding: '0 10px',
+                background: 'var(--alpha-input-bg)',
+                color: 'var(--alpha-text-dark)',
+              }}
             >
               <option value="MINUTES">minutes</option>
               <option value="HOURS">hours</option>
@@ -538,12 +555,12 @@ export function SettingsPage() {
               {savingSched ? 'Saving...' : 'Save schedule'}
             </button>
           </div>
-          {schedError && <div style={{ color: '#a61b29', fontSize: 13 }}>{schedError}</div>}
+          {schedError && <div style={{ color: 'var(--alpha-danger-text)', fontSize: 13 }}>{schedError}</div>}
           {schedule && (
-            <div style={{ fontSize: 12.5, color: '#6e6b7b', display: 'flex', gap: 20, flexWrap: 'wrap' }}>
+            <div style={{ fontSize: 12.5, color: 'var(--alpha-text)', display: 'flex', gap: 20, flexWrap: 'wrap' }}>
               <span>Next scan: {schedule.nextRunAt ? new Date(schedule.nextRunAt).toLocaleString() : 'Not scheduled'}</span>
               <span>Last scan: {schedule.lastRunAt ? new Date(schedule.lastRunAt).toLocaleString() : 'Never'}</span>
-              {schedule.lastError && <span style={{ color: '#a61b29' }}>Last error: {schedule.lastError}</span>}
+              {schedule.lastError && <span style={{ color: 'var(--alpha-danger-text)' }}>Last error: {schedule.lastError}</span>}
             </div>
           )}
         </section>

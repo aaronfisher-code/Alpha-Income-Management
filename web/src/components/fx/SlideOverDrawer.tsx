@@ -1,7 +1,6 @@
 import React, { useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { FxIcon } from './Icons';
-import { useIsCompact } from './useViewport';
 
 interface SlideOverDrawerProps {
   open: boolean;
@@ -31,8 +30,6 @@ export function SlideOverDrawer({
   zIndexOffset = 0,
   children,
 }: SlideOverDrawerProps) {
-  const isCompact = useIsCompact();
-
   useEffect(() => {
     if (!open) return;
     const onKey = (e: KeyboardEvent) => {
@@ -94,7 +91,7 @@ export function SlideOverDrawer({
     </>
   );
 
-  if (isCompact && typeof document !== 'undefined') {
+  if (typeof document !== 'undefined') {
     return createPortal(content, document.body);
   }
   return content;

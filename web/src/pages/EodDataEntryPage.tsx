@@ -304,7 +304,7 @@ export function EodDataEntryPage() {
   };
 
   return (
-    <div className="fx-page">
+    <div className="fx-page fx-page-compact">
       <MonthYearSelector
         yearMonth={yearMonth}
         onChange={(ym) => setCurrentDate(`${ym}-01`)}
@@ -320,10 +320,12 @@ export function EodDataEntryPage() {
       />
 
       <div className="fx-card" style={{ flex: 1, overflow: 'hidden' }}>
-        <div style={{ padding: isMobile ? '12px 14px 10px 14px' : '16px 20px 12px 20px' }}>
-          <h2 className="fx-table-header">End of Day Values:</h2>
+        <div style={{ padding: isMobile ? '12px 14px 10px 14px' : '12px 20px 9px 20px' }}>
+          <h2 className="fx-table-header" style={isMobile ? undefined : { fontSize: 17 }}>
+            End of Day Values:
+          </h2>
           {canEdit && (
-            <p className="fx-table-subheader">
+            <p className="fx-table-subheader" style={isMobile ? undefined : { fontSize: 12.5 }}>
               {isDesktop
                 ? 'Double click on a row to edit; live Z till data loads automatically'
                 : isTablet
@@ -411,7 +413,7 @@ export function EodDataEntryPage() {
           </div>
         ) : (
           <div className="fx-table-wrap flush">
-            <table className={`fx-table fx-table-fill${isTablet ? ' fx-table-sticky-first' : ''}`}>
+            <table className={`fx-table fx-table-fill fx-table-dense${isTablet ? ' fx-table-sticky-first' : ''}`}>
               <thead>
                 <tr>
                   <th style={{ minWidth: 80 }}>DATE</th>
@@ -532,7 +534,7 @@ export function EodDataEntryPage() {
                 fontWeight: 600,
                 color:
                   previewBalances?.tillTakingsAvailable && previewBalances.tillBalance < 0
-                    ? '#d32f2f'
+                    ? 'var(--alpha-danger-text)'
                     : 'var(--alpha-text-dark)',
               }}
             >
@@ -547,7 +549,7 @@ export function EodDataEntryPage() {
                 fontWeight: 600,
                 color:
                   previewBalances?.runningTillBalanceAvailable && previewBalances.runningTillBalance < 0
-                    ? '#d32f2f'
+                    ? 'var(--alpha-danger-text)'
                     : 'var(--alpha-text-dark)',
               }}
             >

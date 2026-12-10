@@ -115,9 +115,9 @@ export function MyPasskeysModal({ open, onClose }: { open: boolean; onClose: () 
               style={{
                 padding: '10px 12px',
                 borderRadius: 6,
-                background: '#FFF7ED',
-                border: '1px solid #FED7AA',
-                color: '#9A3412',
+                background: 'var(--alpha-warning-bg)',
+                border: '1px solid var(--alpha-warning-border)',
+                color: 'var(--alpha-warning-text)',
                 fontSize: 12.5,
                 lineHeight: 1.45,
               }}
@@ -141,6 +141,8 @@ export function MyPasskeysModal({ open, onClose }: { open: boolean; onClose: () 
                 borderRadius: 5,
                 padding: '8px 10px',
                 fontSize: 13.5,
+                background: 'var(--alpha-input-bg)',
+                color: 'var(--alpha-text-dark)',
               }}
             />
             <button
@@ -153,14 +155,14 @@ export function MyPasskeysModal({ open, onClose }: { open: boolean; onClose: () 
             </button>
           </form>
 
-          {error && <div style={{ color: '#d32f2f', fontSize: 13 }}>{error}</div>}
-          {status && <div style={{ color: '#1B7A43', fontSize: 13, fontWeight: 500 }}>{status}</div>}
+          {error && <div style={{ color: 'var(--alpha-danger-text)', fontSize: 13 }}>{error}</div>}
+          {status && <div style={{ color: 'var(--alpha-success-text)', fontSize: 13, fontWeight: 500 }}>{status}</div>}
 
           <div style={{ display: 'flex', flexDirection: 'column', gap: 8, maxHeight: 260, overflowY: 'auto' }}>
             {loading ? (
-              <div style={{ fontSize: 13, color: '#6e6b7b' }}>Loading passkeys...</div>
+              <div style={{ fontSize: 13, color: 'var(--alpha-text)' }}>Loading passkeys...</div>
             ) : passkeys.length === 0 ? (
-              <div style={{ fontSize: 13, color: '#6e6b7b' }}>
+              <div style={{ fontSize: 13, color: 'var(--alpha-text)' }}>
                 No passkeys registered on your account yet.
               </div>
             ) : (
@@ -175,19 +177,20 @@ export function MyPasskeysModal({ open, onClose }: { open: boolean; onClose: () 
                     gap: 10,
                     padding: '10px 12px',
                     borderRadius: 6,
-                    border: '1px solid #e4e4ec',
+                    border: '1px solid var(--alpha-border-light)',
+                    background: 'var(--alpha-surface-subtle)',
                   }}
                 >
                   <div style={{ minWidth: 0, flex: '1 1 180px' }}>
-                    <div style={{ fontWeight: 600, fontSize: 13.5, color: '#374151', wordBreak: 'break-word' }}>{pk.deviceName}</div>
-                    <div style={{ fontSize: 12, color: '#6e6b7b' }}>
+                    <div style={{ fontWeight: 600, fontSize: 13.5, color: 'var(--alpha-text-dark)', wordBreak: 'break-word' }}>{pk.deviceName}</div>
+                    <div style={{ fontSize: 12, color: 'var(--alpha-text)' }}>
                       Added {formatDateTime(pk.createdAt)} &middot; Last used {formatDateTime(pk.lastUsedAt)}
                     </div>
                   </div>
                   <button
                     type="button"
-                    className="mfx-btn mfx-btn-outline"
-                    style={{ height: 30, padding: '0 10px', fontSize: 12, color: '#b91c1c' }}
+                    className="mfx-btn mfx-btn-danger-outline"
+                    style={{ height: 30, padding: '0 10px', fontSize: 12 }}
                     onClick={() => handleDelete(pk)}
                   >
                     Remove
@@ -284,7 +287,7 @@ export function ShopFallbackModal({ open, onClose }: { open: boolean; onClose: (
           </button>
         </div>
         <div className="fx-dialog-body" style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
-          <div style={{ fontSize: 13, color: '#6e6b7b', lineHeight: 1.5 }}>
+          <div style={{ fontSize: 13, color: 'var(--alpha-text)', lineHeight: 1.5 }}>
             If a counter PC&apos;s mTLS client certificate fails mid-shift, create a short-lived authorization link from
             home. Opening the link on that shop PC unlocks password login for the chosen duration.
           </div>
@@ -302,6 +305,8 @@ export function ShopFallbackModal({ open, onClose }: { open: boolean; onClose: (
                 borderRadius: 5,
                 padding: '8px 10px',
                 fontSize: 13.5,
+                background: 'var(--alpha-input-bg)',
+                color: 'var(--alpha-text-dark)',
               }}
             />
             <select
@@ -313,6 +318,8 @@ export function ShopFallbackModal({ open, onClose }: { open: boolean; onClose: (
                 border: '1px solid var(--alpha-border)',
                 padding: '0 8px',
                 fontSize: 13,
+                background: 'var(--alpha-input-bg)',
+                color: 'var(--alpha-text-dark)',
               }}
             >
               <option value="2">2 hours</option>
@@ -330,14 +337,14 @@ export function ShopFallbackModal({ open, onClose }: { open: boolean; onClose: (
               style={{
                 padding: '10px 12px',
                 borderRadius: 6,
-                background: '#E8F7EE',
-                border: '1px solid #BCE5CC',
+                background: 'var(--alpha-success-bg)',
+                border: '1px solid var(--alpha-success-border)',
                 display: 'flex',
                 flexDirection: 'column',
                 gap: 8,
               }}
             >
-              <div style={{ fontSize: 12.5, fontWeight: 600, color: '#1B7A43' }}>
+              <div style={{ fontSize: 12.5, fontWeight: 600, color: 'var(--alpha-success-text)' }}>
                 Shop authorization link created (expires {formatDateTime(created.expiresAt)}):
               </div>
               <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
@@ -351,8 +358,9 @@ export function ShopFallbackModal({ open, onClose }: { open: boolean; onClose: (
                     fontSize: 12,
                     padding: '6px 8px',
                     borderRadius: 4,
-                    border: '1px solid #93C5FD',
-                    background: '#ffffff',
+                    border: '1px solid var(--alpha-primary-border)',
+                    background: 'var(--alpha-input-bg)',
+                    color: 'var(--alpha-text-dark)',
                   }}
                 />
                 <button
@@ -370,14 +378,14 @@ export function ShopFallbackModal({ open, onClose }: { open: boolean; onClose: (
             </div>
           )}
 
-          {error && <div style={{ color: '#d32f2f', fontSize: 13 }}>{error}</div>}
+          {error && <div style={{ color: 'var(--alpha-danger-text)', fontSize: 13 }}>{error}</div>}
 
           <div style={{ display: 'flex', flexDirection: 'column', gap: 8, maxHeight: 220, overflowY: 'auto' }}>
-            <div style={{ fontSize: 12.5, fontWeight: 600, color: '#5e5873' }}>Active Overrides</div>
+            <div style={{ fontSize: 12.5, fontWeight: 600, color: 'var(--alpha-heading)' }}>Active Overrides</div>
             {loading ? (
-              <div style={{ fontSize: 13, color: '#6e6b7b' }}>Loading...</div>
+              <div style={{ fontSize: 13, color: 'var(--alpha-text)' }}>Loading...</div>
             ) : fallbacks.length === 0 ? (
-              <div style={{ fontSize: 13, color: '#6e6b7b' }}>No active temporary overrides.</div>
+              <div style={{ fontSize: 13, color: 'var(--alpha-text)' }}>No active temporary overrides.</div>
             ) : (
               fallbacks.map((fb) => (
                 <div
@@ -390,19 +398,20 @@ export function ShopFallbackModal({ open, onClose }: { open: boolean; onClose: (
                     gap: 10,
                     padding: '9px 12px',
                     borderRadius: 6,
-                    border: '1px solid #e4e4ec',
+                    border: '1px solid var(--alpha-border-light)',
+                    background: 'var(--alpha-surface-subtle)',
                   }}
                 >
                   <div style={{ minWidth: 0, flex: '1 1 180px' }}>
-                    <div style={{ fontWeight: 600, fontSize: 13, color: '#374151', wordBreak: 'break-word' }}>{fb.label}</div>
-                    <div style={{ fontSize: 12, color: '#6e6b7b' }}>
+                    <div style={{ fontWeight: 600, fontSize: 13, color: 'var(--alpha-text-dark)', wordBreak: 'break-word' }}>{fb.label}</div>
+                    <div style={{ fontSize: 12, color: 'var(--alpha-text)' }}>
                       Expires {formatDateTime(fb.expiresAt)}
                     </div>
                   </div>
                   <button
                     type="button"
-                    className="mfx-btn mfx-btn-outline"
-                    style={{ height: 30, padding: '0 10px', fontSize: 12, color: '#b91c1c' }}
+                    className="mfx-btn mfx-btn-danger-outline"
+                    style={{ height: 30, padding: '0 10px', fontSize: 12 }}
                     onClick={() => handleRevoke(fb.tokenHash)}
                   >
                     Revoke
@@ -531,20 +540,20 @@ export function UserPasskeyAdminSection({
   return (
     <div
       style={{
-        border: '1px solid #d9e2f5',
+        border: '1px solid var(--alpha-primary-border)',
         borderRadius: 8,
         padding: 12,
-        background: '#F8FAFF',
+        background: 'var(--alpha-surface-subtle)',
         display: 'flex',
         flexDirection: 'column',
         gap: 10,
       }}
     >
-      <div style={{ fontSize: 13.5, fontWeight: 600, color: '#374151' }}>
+      <div style={{ fontSize: 13.5, fontWeight: 600, color: 'var(--alpha-text-dark)' }}>
         Web Security &amp; Passkeys ({info?.passkeys.length ?? 0})
       </div>
 
-      {loading && <div style={{ fontSize: 12, color: '#6e6b7b' }}>Loading passkeys...</div>}
+      {loading && <div style={{ fontSize: 12, color: 'var(--alpha-text)' }}>Loading passkeys...</div>}
 
       {info && (
         <>
@@ -569,23 +578,23 @@ export function UserPasskeyAdminSection({
                     justifyContent: 'space-between',
                     flexWrap: 'wrap',
                     gap: 8,
-                    background: '#ffffff',
-                    border: '1px solid #e4e4ec',
+                    background: 'var(--alpha-surface)',
+                    border: '1px solid var(--alpha-border-light)',
                     borderRadius: 5,
                     padding: '6px 8px',
                     fontSize: 12,
                   }}
                 >
                   <div style={{ minWidth: 0, flex: '1 1 160px' }}>
-                    <div style={{ fontWeight: 600, color: '#374151', wordBreak: 'break-word' }}>{pk.deviceName}</div>
-                    <div style={{ color: '#6e6b7b', fontSize: 11 }}>
+                    <div style={{ fontWeight: 600, color: 'var(--alpha-text-dark)', wordBreak: 'break-word' }}>{pk.deviceName}</div>
+                    <div style={{ color: 'var(--alpha-text)', fontSize: 11 }}>
                       Last used: {formatDateTime(pk.lastUsedAt)}
                     </div>
                   </div>
                   <button
                     type="button"
-                    className="mfx-btn mfx-btn-outline"
-                    style={{ height: 26, padding: '0 8px', fontSize: 11, color: '#b91c1c' }}
+                    className="mfx-btn mfx-btn-danger-outline"
+                    style={{ height: 26, padding: '0 8px', fontSize: 11 }}
                     disabled={busy}
                     onClick={() => handleDeletePasskey(pk.id)}
                   >
@@ -595,7 +604,7 @@ export function UserPasskeyAdminSection({
               ))}
             </div>
           ) : (
-            <div style={{ fontSize: 12, color: '#6e6b7b' }}>
+            <div style={{ fontSize: 12, color: 'var(--alpha-text)' }}>
               No remote Passkeys registered yet. Create an invite link below for remote access.
             </div>
           )}
@@ -613,7 +622,8 @@ export function UserPasskeyAdminSection({
                 borderRadius: 5,
                 padding: '6px 8px',
                 fontSize: 12.5,
-                background: '#ffffff',
+                background: 'var(--alpha-input-bg)',
+                color: 'var(--alpha-text-dark)',
               }}
             />
             <select
@@ -625,7 +635,8 @@ export function UserPasskeyAdminSection({
                 border: '1px solid var(--alpha-border)',
                 fontSize: 12,
                 padding: '0 6px',
-                background: '#ffffff',
+                background: 'var(--alpha-input-bg)',
+                color: 'var(--alpha-text-dark)',
               }}
             >
               <option value="15">15m</option>
@@ -651,14 +662,14 @@ export function UserPasskeyAdminSection({
               style={{
                 padding: 8,
                 borderRadius: 5,
-                background: '#E8F7EE',
-                border: '1px solid #BCE5CC',
+                background: 'var(--alpha-success-bg)',
+                border: '1px solid var(--alpha-success-border)',
                 display: 'flex',
                 flexDirection: 'column',
                 gap: 6,
               }}
             >
-              <div style={{ fontSize: 11.5, fontWeight: 600, color: '#1B7A43' }}>
+              <div style={{ fontSize: 11.5, fontWeight: 600, color: 'var(--alpha-success-text)' }}>
                 Send this one-time link to enroll {createdInvite.displayName}:
               </div>
               <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
@@ -672,8 +683,9 @@ export function UserPasskeyAdminSection({
                     fontSize: 11.5,
                     padding: '5px 7px',
                     borderRadius: 4,
-                    border: '1px solid #86EFAC',
-                    background: '#ffffff',
+                    border: '1px solid var(--alpha-success-border)',
+                    background: 'var(--alpha-input-bg)',
+                    color: 'var(--alpha-text-dark)',
                   }}
                 />
                 <button
@@ -693,9 +705,9 @@ export function UserPasskeyAdminSection({
 
           <button
             type="button"
-            className="mfx-btn mfx-btn-outline"
+            className="mfx-btn mfx-btn-danger-outline"
             disabled={busy}
-            style={{ height: 32, fontSize: 12, color: '#b91c1c' }}
+            style={{ height: 32, fontSize: 12 }}
             onClick={handleRevokeSessions}
           >
             Sign Out All Active Web Sessions
@@ -703,8 +715,8 @@ export function UserPasskeyAdminSection({
         </>
       )}
 
-      {message && <div style={{ fontSize: 12, color: '#1B7A43' }}>{message}</div>}
-      {error && <div style={{ fontSize: 12, color: '#d32f2f' }}>{error}</div>}
+      {message && <div style={{ fontSize: 12, color: 'var(--alpha-success-text)' }}>{message}</div>}
+      {error && <div style={{ fontSize: 12, color: 'var(--alpha-danger-text)' }}>{error}</div>}
     </div>
   );
 }

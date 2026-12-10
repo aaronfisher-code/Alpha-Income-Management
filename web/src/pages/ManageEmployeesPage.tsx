@@ -537,8 +537,9 @@ export function ManageEmployeesPage() {
             flexWrap: 'wrap',
             gap: 10,
             padding: '10px 12px',
-            border: '1px solid #e4e4ec',
+            border: '1px solid var(--alpha-border-light)',
             borderRadius: 8,
+            background: 'var(--alpha-surface-subtle)',
           }}
         >
           <div style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0 }}>
@@ -560,14 +561,14 @@ export function ManageEmployeesPage() {
               {(userForm.first_name || 'U').charAt(0).toUpperCase()}
             </div>
             <div style={{ minWidth: 0 }}>
-              <div style={{ fontSize: 15, fontWeight: 600, color: '#5e5873' }}>
+              <div style={{ fontSize: 15, fontWeight: 600, color: 'var(--alpha-heading)' }}>
                 {getDisplayName({
                   first_name: userForm.first_name || 'Employee',
                   last_name: userForm.last_name || '',
                   nickname: userForm.nickname || null,
                 })}
               </div>
-              <div style={{ fontSize: 12.5, fontWeight: 300, color: '#6e6b7b' }}>
+              <div style={{ fontSize: 12.5, fontWeight: 300, color: 'var(--alpha-text)' }}>
                 {userForm.role || 'Role'}
               </div>
             </div>
@@ -613,7 +614,7 @@ export function ManageEmployeesPage() {
               type="color"
               value={userForm.textColour}
               onChange={(e) => setUserForm((f) => ({ ...f, textColour: e.target.value }))}
-              style={{ width: '100%', height: 36, border: '1px solid var(--alpha-border)', borderRadius: 5, cursor: 'pointer' }}
+              style={{ width: '100%', height: 36, border: '1px solid var(--alpha-border)', borderRadius: 5, cursor: 'pointer', background: 'var(--alpha-input-bg)' }}
             />
           </div>
           <div className="mfx-field">
@@ -622,7 +623,7 @@ export function ManageEmployeesPage() {
               type="color"
               value={userForm.bgColour}
               onChange={(e) => setUserForm((f) => ({ ...f, bgColour: e.target.value }))}
-              style={{ width: '100%', height: 36, border: '1px solid var(--alpha-border)', borderRadius: 5, cursor: 'pointer' }}
+              style={{ width: '100%', height: 36, border: '1px solid var(--alpha-border)', borderRadius: 5, cursor: 'pointer', background: 'var(--alpha-input-bg)' }}
             />
           </div>
         </div>
@@ -747,19 +748,19 @@ export function ManageEmployeesPage() {
           <>
             <div
               style={{
-                border: '1px solid #e4e4ec',
+                border: '1px solid var(--alpha-border-light)',
                 borderRadius: 8,
                 padding: 12,
-                background: '#ffffff',
+                background: 'var(--alpha-surface-subtle)',
                 display: 'flex',
                 flexDirection: 'column',
                 gap: 8,
               }}
             >
-              <div style={{ fontSize: 13.5, fontWeight: 600, color: '#374151' }}>
+              <div style={{ fontSize: 13.5, fontWeight: 600, color: 'var(--alpha-text-dark)' }}>
                 Password Reset
               </div>
-              <div style={{ fontSize: 12, color: '#6e6b7b', lineHeight: 1.4 }}>
+              <div style={{ fontSize: 12, color: 'var(--alpha-text)', lineHeight: 1.4 }}>
                 Prompt <strong>{editingUser.username}</strong> to choose a new password on their next sign-in.
               </div>
               <button

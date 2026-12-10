@@ -120,7 +120,7 @@ export function TargetGraphsPage() {
   );
 
   return (
-    <div className="fx-page">
+    <div className="fx-page fx-page-compact" style={isDesktop ? { overflow: 'hidden' } : undefined}>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 5 }}>
         <div
           style={{
@@ -159,7 +159,7 @@ export function TargetGraphsPage() {
               justifyContent: isMobile ? 'space-between' : 'center',
               gap: 6,
               padding: isMobile ? '6px 8px' : '0 10px',
-              minHeight: isMobile ? 42 : 50,
+              minHeight: isMobile ? 42 : 44,
               flexShrink: 0,
               minWidth: 0,
             }}
@@ -206,7 +206,7 @@ export function TargetGraphsPage() {
                   padding: '0 8px',
                   fontSize: 12,
                   fontWeight: 500,
-                  color: '#0F60FF',
+                  color: 'var(--alpha-primary-text)',
                 }}
               >
                 Today
@@ -221,18 +221,18 @@ export function TargetGraphsPage() {
         style={{
           flex: 1,
           minHeight: 0,
-          overflowY: 'auto',
+          overflowY: isDesktop ? 'hidden' : 'auto',
           display: 'flex',
           flexDirection: 'column',
         }}
       >
-        <BootstrapPane hgap={15} vgap={15} padding={4} fillHeight={isDesktop}>
+        <BootstrapPane hgap={12} vgap={12} padding={2} fillHeight={isDesktop}>
           <BootstrapColumn xs={12} sm={12} lg={9}>
             <BootstrapPane
-              hgap={15}
-              vgap={15}
+              hgap={12}
+              vgap={12}
               fillHeight={isDesktop}
-              minRowHeight={isMobile ? 250 : 300}
+              minRowHeight={isDesktop ? undefined : isMobile ? 240 : 260}
             >
               <BootstrapColumn xs={12} sm={6} md={6} lg={6}>
                 <GraphTile series={dashboard.graphs.NoOfScripts} period={period} />
@@ -251,10 +251,10 @@ export function TargetGraphsPage() {
 
           <BootstrapColumn xs={12} sm={12} lg={3}>
             <BootstrapPane
-              hgap={15}
-              vgap={15}
+              hgap={12}
+              vgap={12}
               fillHeight={isDesktop}
-              minRowHeight={isDesktop ? 300 : isMobile ? 195 : 250}
+              minRowHeight={isDesktop ? undefined : isMobile ? 195 : 240}
             >
               <BootstrapColumn
                 xs={isDesktop ? 12 : 6}

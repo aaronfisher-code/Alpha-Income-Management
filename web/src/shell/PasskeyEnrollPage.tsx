@@ -90,11 +90,11 @@ export function PasskeyEnrollPage() {
       <div className="fx-auth-card">
         <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 20 }}>
           <img src="/images/alpha logo.png" alt="Alpha" style={{ width: 38 }} />
-          <span style={{ fontSize: 21, fontWeight: 600, color: '#5e5873' }}>Alpha Passkey Setup</span>
+          <span style={{ fontSize: 21, fontWeight: 600, color: 'var(--alpha-heading)' }}>Alpha Passkey Setup</span>
         </div>
 
         {loading ? (
-          <div style={{ color: '#6e6b7b', fontSize: 14 }}>Checking your invite link...</div>
+          <div style={{ color: 'var(--alpha-text)', fontSize: 14 }}>Checking your invite link...</div>
         ) : !preview?.valid ? (
           <div>
             <div
@@ -102,9 +102,9 @@ export function PasskeyEnrollPage() {
               style={{
                 padding: '12px 14px',
                 borderRadius: 6,
-                background: '#FEF2F2',
-                border: '1px solid #FECACA',
-                color: '#B91C1C',
+                background: 'var(--alpha-danger-bg)',
+                border: '1px solid var(--alpha-danger-border)',
+                color: 'var(--alpha-danger-dark)',
                 fontSize: 14,
                 marginBottom: 18,
               }}
@@ -122,13 +122,13 @@ export function PasskeyEnrollPage() {
           </div>
         ) : (
           <form onSubmit={handleEnroll} style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
-            <div style={{ fontSize: 15, color: '#5e5873', lineHeight: 1.5 }}>
+            <div style={{ fontSize: 15, color: 'var(--alpha-heading)', lineHeight: 1.5 }}>
               Welcome, <strong>{preview.displayName}</strong> (<code>{preview.username}</code>). Create a Passkey on
               this device using Face ID, Touch ID, Windows Hello, or a security key.
             </div>
 
             <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-              <label htmlFor="enroll-device-name" style={{ fontSize: 13, fontWeight: 600, color: '#5e5873' }}>
+              <label htmlFor="enroll-device-name" style={{ fontSize: 13, fontWeight: 600, color: 'var(--alpha-heading)' }}>
                 Device Name
               </label>
               <input
@@ -139,22 +139,23 @@ export function PasskeyEnrollPage() {
                 disabled={submitting}
                 placeholder="e.g. Owner iPhone or Home Laptop"
                 style={{
-                  border: '1px solid #B2BAC9',
+                  border: '1px solid var(--alpha-border-input)',
                   borderRadius: 5,
                   padding: '10px 12px',
                   fontSize: 15,
-                  color: '#374151',
+                  background: 'var(--alpha-input-bg)',
+                  color: 'var(--alpha-text-dark)',
                 }}
               />
             </div>
 
             {error && (
-              <div role="alert" style={{ color: '#d32f2f', fontSize: 13 }}>
+              <div role="alert" style={{ color: 'var(--alpha-danger-text)', fontSize: 13 }}>
                 {error}
               </div>
             )}
             {doneMessage && (
-              <div style={{ color: '#1B7A43', fontSize: 13, fontWeight: 600 }}>{doneMessage}</div>
+              <div style={{ color: 'var(--alpha-success-text)', fontSize: 13, fontWeight: 600 }}>{doneMessage}</div>
             )}
 
             <button
@@ -162,7 +163,7 @@ export function PasskeyEnrollPage() {
               disabled={submitting}
               data-testid="enroll-passkey-btn"
               style={{
-                background: '#0F60FF',
+                background: 'var(--alpha-primary)',
                 color: '#ffffff',
                 border: 'none',
                 borderRadius: 5,

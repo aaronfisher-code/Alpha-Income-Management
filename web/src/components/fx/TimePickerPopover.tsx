@@ -1,4 +1,5 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { format12HourParts, parse12HourToTimeStr } from '../../domain/rosterUtils';
 import { FxIcon } from './Icons';
 
@@ -17,33 +18,37 @@ export function TimePickerInput({ label, value, onChange, disabled }: TimePicker
   const parts = format12HourParts(value || '09:00:00');
   const [text, setText] = useState(`${parts.time} ${parts.ampm}`);
   const [open, setOpen] = useState(false);
-  const [alignRight, setAlignRight] = useState(false);
-  const [shiftX, setShiftX] = useState(0);
-  const [openUp, setOpenUp] = useState(false);
+  const [popPos, setPopPos] = useState<{ top?: number; bottom?: number; left: number } | null>(null);
   const [hour, setHour] = useState(parts.time.split(':')[0]);
   const [minute, setMinute] = useState(parts.time.split(':')[1]);
   const [ampm, setAmpm] = useState<'AM' | 'PM'>(parts.ampm);
   const wrapRef = useRef<HTMLDivElement>(null);
+  const inputWrapRef = useRef<HTMLDivElement>(null);
+  const popoverRef = useRef<HTMLDivElement>(null);
+
+  const updatePosition = useCallback(() => {
+    const anchor = inputWrapRef.current || wrapRef.current;
+    if (!anchor) return;
+    const rect = anchor.getBoundingClientRect();
+    const containerRight =
+      wrapRef.current?.closest('.fx-drawer')?.getBoundingClientRect().right ?? window.innerWidth;
+    const popW = Math.min(196, window.innerWidth - 24);
+    const popH = 84;
+    const shouldAlignRight = rect.left + popW > containerRight - 18 && rect.right - popW >= 12;
+    const rawLeft = shouldAlignRight ? rect.right - popW : rect.left;
+    const left = Math.max(12, Math.min(rawLeft, window.innerWidth - 12 - popW));
+    const openUp = rect.bottom + popH > window.innerHeight - 12 && rect.top > popH + 12;
+    setPopPos({
+      top: openUp ? undefined : rect.bottom + 6,
+      bottom: openUp ? window.innerHeight - rect.top + 6 : undefined,
+      left,
+    });
+  }, []);
 
   const toggleOpen = () => {
     setOpen((prev) => {
       const next = !prev;
-      if (next && wrapRef.current) {
-        const rect = wrapRef.current.getBoundingClientRect();
-        const containerRight =
-          wrapRef.current.closest('.fx-drawer')?.getBoundingClientRect().right ?? window.innerWidth;
-        const popW = Math.min(196, window.innerWidth - 24);
-        const popH = 84;
-        const shouldAlignRight = rect.left + popW > containerRight - 18 && rect.right - popW >= 12;
-        setAlignRight(shouldAlignRight);
-        if (!shouldAlignRight && rect.left + popW > window.innerWidth - 12) {
-          const clampedLeft = Math.max(12, window.innerWidth - 12 - popW);
-          setShiftX(clampedLeft - rect.left);
-        } else {
-          setShiftX(0);
-        }
-        setOpenUp(rect.bottom + popH > window.innerHeight - 12 && rect.top > popH + 12);
-      }
+      if (next) updatePosition();
       return next;
     });
   };
@@ -67,20 +72,42 @@ export function TimePickerInput({ label, value, onChange, disabled }: TimePicker
 
   useEffect(() => {
     if (!open) return;
+    updatePosition();
     const onDoc = (e: MouseEvent) => {
-      if (wrapRef.current && !wrapRef.current.contains(e.target as Node)) {
+      const target = e.target as Node;
+      if (
+        wrapRef.current &&
+        !wrapRef.current.contains(target) &&
+        (!popoverRef.current || !popoverRef.current.contains(target))
+      ) {
+        applyPopover(hour, minute, ampm);
+        setOpen(false);
+      }
+    };
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.stopPropagation();
+        e.stopImmediatePropagation();
         applyPopover(hour, minute, ampm);
         setOpen(false);
       }
     };
     document.addEventListener('mousedown', onDoc);
-    return () => document.removeEventListener('mousedown', onDoc);
-  }, [open, hour, minute, ampm]);
+    window.addEventListener('keydown', onKeyDown, true);
+    window.addEventListener('resize', updatePosition);
+    window.addEventListener('scroll', updatePosition, true);
+    return () => {
+      document.removeEventListener('mousedown', onDoc);
+      window.removeEventListener('keydown', onKeyDown, true);
+      window.removeEventListener('resize', updatePosition);
+      window.removeEventListener('scroll', updatePosition, true);
+    };
+  }, [open, hour, minute, ampm, updatePosition]);
 
   return (
     <div className="mfx-field" ref={wrapRef} style={{ position: 'relative' }}>
       <label className="mfx-field-label">{label}</label>
-      <div className={`mfx-input-wrap${disabled ? ' disabled' : ''}`}>
+      <div ref={inputWrapRef} className={`mfx-input-wrap${disabled ? ' disabled' : ''}`}>
         <input
           type="text"
           value={text}
@@ -104,19 +131,25 @@ export function TimePickerInput({ label, value, onChange, disabled }: TimePicker
           onClick={toggleOpen}
           style={{ padding: 2, flexShrink: 0 }}
         >
-          <FxIcon.Roster size={16} color={open ? '#0F60FF' : '#6e6b7b'} />
+          <FxIcon.Roster size={16} color={open ? 'var(--alpha-primary-text)' : 'var(--alpha-text)'} />
         </button>
       </div>
 
-      {open && (
-        <div
-          className="fx-popover fx-time-picker"
-          style={{
-            maxWidth: 'calc(100vw - 24px)',
-            ...(openUp ? { bottom: 'calc(100% + 6px)', top: 'auto' } : { top: 'calc(100% + 6px)', bottom: 'auto' }),
-            ...(alignRight ? { right: 0, left: 'auto' } : { left: shiftX, right: 'auto' }),
-          }}
-        >
+      {open &&
+        popPos &&
+        createPortal(
+          <div
+            ref={popoverRef}
+            className="fx-popover fx-time-picker"
+            style={{
+              position: 'fixed',
+              maxWidth: 'calc(100vw - 24px)',
+              top: popPos.top,
+              bottom: popPos.bottom,
+              left: popPos.left,
+              zIndex: 200,
+            }}
+          >
           <input
             type="text"
             className="fx-time-box"
@@ -158,7 +191,8 @@ export function TimePickerInput({ label, value, onChange, disabled }: TimePicker
               PM
             </button>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
     </div>
   );
