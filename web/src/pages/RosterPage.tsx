@@ -42,9 +42,18 @@ export function RosterPage() {
   const navigate = useNavigate();
   const dialogPane = useDialogPane();
   const tier = useViewportTier();
-  const isDesktop = tier === 'desktop';
-  const isTablet = tier === 'tablet';
   const isMobile = tier === 'mobile';
+  const [viewportWidth, setViewportWidth] = useState(() =>
+    typeof window !== 'undefined' ? window.innerWidth : 1440
+  );
+  useEffect(() => {
+    const onResize = () => setViewportWidth(window.innerWidth);
+    window.addEventListener('resize', onResize);
+    return () => window.removeEventListener('resize', onResize);
+  }, []);
+  // Use unified horizontally-scrollable board whenever 7×160px columns + gaps won't fit side-by-side
+  const useScrollableBoard = !isMobile && viewportWidth < 1300;
+  const isDesktop = !isMobile && !useScrollableBoard;
 
   const canEditAll = hasPermission(user, PERMISSIONS.ROSTER_EDIT_ALL);
   const canEditOwn = hasPermission(user, PERMISSIONS.ROSTER_EDIT_OWN);
@@ -277,9 +286,10 @@ export function RosterPage() {
                 style={{
                   padding: '8px 16px',
                   border: '1px solid var(--alpha-border)',
-                  borderBottom: exportTab === 'excel' ? '2px solid #ffffff' : '1px solid var(--alpha-border)',
+                  borderBottom: exportTab === 'excel' ? '2px solid var(--alpha-surface)' : '1px solid var(--alpha-border)',
                   borderRadius: '5px 5px 0 0',
-                  background: exportTab === 'excel' ? '#ffffff' : '#f3f2f7',
+                  background: exportTab === 'excel' ? 'var(--alpha-surface)' : 'var(--alpha-header-bar)',
+                  color: exportTab === 'excel' ? 'var(--alpha-text-dark)' : 'var(--alpha-text)',
                   fontWeight: exportTab === 'excel' ? 600 : 400,
                   cursor: 'pointer',
                   marginBottom: -1,
@@ -293,9 +303,10 @@ export function RosterPage() {
                 style={{
                   padding: '8px 16px',
                   border: '1px solid var(--alpha-border)',
-                  borderBottom: exportTab === 'pdf' ? '2px solid #ffffff' : '1px solid var(--alpha-border)',
+                  borderBottom: exportTab === 'pdf' ? '2px solid var(--alpha-surface)' : '1px solid var(--alpha-border)',
                   borderRadius: '5px 5px 0 0',
-                  background: exportTab === 'pdf' ? '#ffffff' : '#f3f2f7',
+                  background: exportTab === 'pdf' ? 'var(--alpha-surface)' : 'var(--alpha-header-bar)',
+                  color: exportTab === 'pdf' ? 'var(--alpha-text-dark)' : 'var(--alpha-text)',
                   fontWeight: exportTab === 'pdf' ? 600 : 400,
                   cursor: 'pointer',
                   marginLeft: 4,
@@ -599,7 +610,7 @@ export function RosterPage() {
           }}
           style={{
             border: 'none',
-            background: '#ffffff',
+            background: isSelected ? 'var(--alpha-primary-tint)' : 'transparent',
             display: 'flex',
             flexDirection: 'column',
             alignItems: 'center',
@@ -607,27 +618,31 @@ export function RosterPage() {
             padding: '10px 4px 0 4px',
             cursor: 'pointer',
             position: 'relative',
+            transition: 'background-color 180ms ease',
           }}
         >
           <div style={{ textAlign: 'center' }}>
-            <div style={{ fontSize: 16, fontWeight: 600, color: '#5e5873' }}>
+            <div style={{ fontSize: 16, fontWeight: 600, color: 'var(--alpha-heading)' }}>
               {DAY_NAMES[idx]}
             </div>
-            <div style={{ fontSize: 13, color: '#6e6b7b', marginTop: 1 }}>
+            <div style={{ fontSize: 13, color: 'var(--alpha-text)', marginTop: 1 }}>
               {formatDateAU(dayIso)}
             </div>
             {sd?.note && (
-              <div style={{ fontSize: 13, color: '#f9496c', fontWeight: 500, marginTop: 2 }}>
+              <div style={{ fontSize: 13, color: 'var(--alpha-danger)', fontWeight: 500, marginTop: 2 }}>
                 {sd.note}
               </div>
             )}
           </div>
           <div
             style={{
-              height: 5,
-              width: '100%',
+              height: 4,
+              width: '72%',
+              borderRadius: '999px 999px 0 0',
               marginTop: 6,
-              background: isSelected ? '#0F60FF' : 'transparent',
+              background: isSelected ? 'var(--alpha-primary)' : 'transparent',
+              transition: 'background-color 180ms ease, transform 220ms var(--ease-spring)',
+              transform: isSelected ? 'scaleX(1)' : 'scaleX(0.4)',
             }}
           />
         </button>
@@ -669,23 +684,28 @@ export function RosterPage() {
         }}
         style={{
           position: 'relative',
-          background: '#ffffff',
-          borderRadius: 8,
-          boxShadow: '0 2px 8px rgba(0, 0, 0, 0.1)',
-          padding: '10px 12px',
+          background: 'var(--glass-surface)',
+          WebkitBackdropFilter: 'var(--glass-blur-sm)',
+          backdropFilter: 'var(--glass-blur-sm)',
+          border: '1px solid var(--glass-border)',
+          borderRadius: 14,
+          boxShadow: 'var(--shadow-shift-card), var(--glass-highlight)',
+          padding: '11px 12px',
           cursor: editable ? 'pointer' : 'default',
-          transition: 'transform 100ms ease, box-shadow 100ms ease',
+          transition: 'transform 220ms var(--ease-spring), box-shadow 220ms var(--ease-spring), border-color 180ms ease',
           overflow: 'hidden',
           flexShrink: 0,
         }}
         onMouseEnter={(e) => {
           if (!editable) return;
-          e.currentTarget.style.transform = 'translateY(-2px)';
-          e.currentTarget.style.boxShadow = '0 5px 14px rgba(0, 0, 0, 0.16)';
+          e.currentTarget.style.transform = 'translateY(-3px)';
+          e.currentTarget.style.boxShadow = 'var(--shadow-shift-card-hover), var(--glass-highlight-strong)';
+          e.currentTarget.style.borderColor = 'var(--glass-border-strong)';
         }}
         onMouseLeave={(e) => {
           e.currentTarget.style.transform = 'none';
-          e.currentTarget.style.boxShadow = '0 2px 8px rgba(0, 0, 0, 0.1)';
+          e.currentTarget.style.boxShadow = 'var(--shadow-shift-card), var(--glass-highlight)';
+          e.currentTarget.style.borderColor = 'var(--glass-border)';
         }}
       >
         {/* Top: Circular 32px avatar + Name + Role (matching ShiftCard.fxml & comp-shift-card.png) */}
@@ -713,7 +733,7 @@ export function RosterPage() {
                 fontSize: 15,
                 fontWeight: 600,
                 lineHeight: 1.25,
-                color: seg.modifiedFields?.user ? '#d32f2f' : '#5e5873',
+                color: seg.modifiedFields?.user ? 'var(--alpha-danger-text)' : 'var(--alpha-heading)',
                 overflow: 'hidden',
                 textOverflow: 'ellipsis',
                 whiteSpace: 'nowrap',
@@ -726,7 +746,7 @@ export function RosterPage() {
                 fontSize: 13,
                 fontWeight: 400,
                 lineHeight: 1.25,
-                color: '#6e6b7b',
+                color: 'var(--alpha-text)',
                 overflow: 'hidden',
                 textOverflow: 'ellipsis',
                 whiteSpace: 'nowrap',
@@ -737,11 +757,11 @@ export function RosterPage() {
           </div>
         </div>
 
-        <div style={{ height: 1, background: '#B2BAC9', margin: '8px 0' }} />
+        <div style={{ height: 1, background: 'var(--alpha-border-input)', margin: '8px 0' }} />
 
         {/* Bottom: Clock SVG + Montserrat Regular time + superscript AM/PM (matching ShiftCard.css) */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: 6, color: '#5e5873' }}>
-          <FxIcon.Roster size={18} color="#5e5873" />
+        <div style={{ display: 'flex', alignItems: 'center', gap: 6, color: 'var(--alpha-heading)' }}>
+          <FxIcon.Roster size={18} color="var(--alpha-heading)" />
           <span
             style={{
               fontSize: 'clamp(16px, 1.2vw, 20px)',
@@ -750,12 +770,12 @@ export function RosterPage() {
               whiteSpace: 'nowrap',
             }}
           >
-            <span style={{ color: seg.modifiedFields?.startTime ? '#d32f2f' : undefined }}>
+            <span style={{ color: seg.modifiedFields?.startTime ? 'var(--alpha-danger-text)' : undefined }}>
               {sParts.time}
               <sup style={{ fontSize: 8.5, fontWeight: 500, marginLeft: 1 }}>{sParts.ampm}</sup>
             </span>
             {' - '}
-            <span style={{ color: seg.modifiedFields?.endTime ? '#d32f2f' : undefined }}>
+            <span style={{ color: seg.modifiedFields?.endTime ? 'var(--alpha-danger-text)' : undefined }}>
               {eParts.time}
               <sup style={{ fontSize: 8.5, fontWeight: 500, marginLeft: 1 }}>{eParts.ampm}</sup>
             </span>
@@ -768,7 +788,9 @@ export function RosterPage() {
             style={{
               position: 'absolute',
               inset: 0,
-              background: 'rgba(255, 255, 255, 0.65)',
+              background: 'var(--alpha-leave-overlay-bg)',
+              WebkitBackdropFilter: 'blur(3px)',
+              backdropFilter: 'blur(3px)',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
@@ -779,8 +801,8 @@ export function RosterPage() {
               style={{
                 fontSize: 22,
                 fontWeight: 600,
-                color: '#c75820',
-                textShadow: '0 0 8px rgba(255,255,255,0.95)',
+                color: 'var(--alpha-leave-overlay-text)',
+                textShadow: 'var(--alpha-leave-overlay-shadow)',
               }}
             >
               On Leave
@@ -805,7 +827,7 @@ export function RosterPage() {
         <div
           className="fx-roster-toolbar"
           style={{
-            borderRadius: isTablet ? 6 : '6px 6px 0 0',
+            borderRadius: useScrollableBoard ? 16 : '16px 16px 0 0',
           }}
         >
           <div className="fx-filter-bar-left">
@@ -897,15 +919,17 @@ export function RosterPage() {
           </div>
         </div>
 
-        {/* Desktop: 7-column RosterDayCard strip */}
+        {/* Wide Desktop (>= 1300px): 7-column RosterDayCard strip aligned with shift columns */}
         {isDesktop && (
           <div
             style={{
               display: 'grid',
               gridTemplateColumns: 'repeat(7, minmax(0, 1fr))',
-              background: '#ffffff',
-              borderRadius: '0 0 6px 6px',
+              columnGap: 10,
+              background: 'transparent',
+              borderRadius: '0 0 16px 16px',
               minHeight: 74,
+              overflow: 'hidden',
             }}
           >
             {renderDayHeaderButtons()}
@@ -943,11 +967,11 @@ export function RosterPage() {
             {dayEditPromptIso === selectedDay && canEditHolidays ? (
               <div className="fx-roster-day-action-bar">
                 <div style={{ minWidth: 0 }}>
-                  <span style={{ fontSize: 13, fontWeight: 600, color: '#5e5873' }}>
+                  <span style={{ fontSize: 13, fontWeight: 600, color: 'var(--alpha-heading)' }}>
                     {DAY_NAMES[selectedDayIdx]}, {formatDateAU(selectedDay)}
                   </span>
                   {selectedDaySpecial?.note && (
-                    <span style={{ fontSize: 12, fontWeight: 500, color: '#f9496c', marginLeft: 8 }}>
+                    <span style={{ fontSize: 12, fontWeight: 500, color: 'var(--alpha-danger)', marginLeft: 8 }}>
                       {selectedDaySpecial.note}
                     </span>
                   )}
@@ -984,21 +1008,31 @@ export function RosterPage() {
         )}
       </div>
 
-      {/* Desktop: exact 7-column ShiftCard Grid */}
+      {/* Wide Desktop (>= 1300px): exact 7-column ShiftCard Grid */}
       {isDesktop && (
-        <div style={{ flex: 1, overflowY: 'auto', paddingBottom: 70 }}>
+        <div
+          className="fx-roster-desktop-scroll"
+          style={{
+            flex: 1,
+            overflowY: 'auto',
+            paddingTop: 8,
+            marginTop: -8,
+            paddingInline: 6,
+            marginInline: -6,
+            paddingBottom: 70,
+          }}
+        >
           <div
             style={{
               display: 'grid',
-              gridTemplateColumns: 'repeat(7, minmax(160px, 1fr))',
+              gridTemplateColumns: 'repeat(7, minmax(0, 1fr))',
               gap: 10,
-              minWidth: 1120,
             }}
           >
             {weekDates.map((dayIso) => {
               const segments = expandShiftsForDay(dayIso, shifts, modifications, leaves);
               return (
-                <div key={dayIso} style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+                <div key={dayIso} style={{ display: 'flex', flexDirection: 'column', gap: 10, minWidth: 0 }}>
                   {segments.map((seg, idx) => renderShiftCard(seg, dayIso, idx))}
                 </div>
               );
@@ -1007,18 +1041,18 @@ export function RosterPage() {
         </div>
       )}
 
-      {/* Tablet: unified horizontal-scroll board with sticky day headers aligned over shift columns */}
-      {isTablet && (
+      {/* Tablet & Narrow Desktop (768px-1299px): unified horizontal-scroll board so all 7 days stay aligned with zero cutoff */}
+      {useScrollableBoard && (
         <div className="fx-roster-board-wrap">
           <div className="fx-roster-board-inner">
-            <div className="fx-roster-day-header-grid" style={{ columnGap: 10 }}>
+            <div className="fx-roster-day-header-grid">
               {renderDayHeaderButtons()}
             </div>
             <div className="fx-roster-shift-grid">
               {weekDates.map((dayIso) => {
                 const segments = expandShiftsForDay(dayIso, shifts, modifications, leaves);
                 return (
-                  <div key={dayIso} style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+                  <div key={dayIso} style={{ display: 'flex', flexDirection: 'column', gap: 10, minWidth: 0 }}>
                     {segments.map((seg, idx) => renderShiftCard(seg, dayIso, idx))}
                   </div>
                 );

@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from './AuthContext';
+import { useTheme } from './ThemeContext';
 import { PERMISSIONS, hasPermission } from '../domain/permissions';
 import { ActionableFilterComboBox } from '../components/fx/ActionableFilterComboBox';
 import { FxIcon } from '../components/fx/Icons';
@@ -30,6 +31,7 @@ export function MainShell() {
     confirmInitialStore,
     logout,
   } = useAuth();
+  const { isDark, toggleTheme } = useTheme();
   const navigate = useNavigate();
   const location = useLocation();
   const [sidebarExpanded, setSidebarExpanded] = useState(false);
@@ -135,80 +137,61 @@ export function MainShell() {
             type="button"
             className="fx-user-caret-btn"
             aria-label="Open user menu"
+            aria-expanded={userMenuOpen}
             onClick={() => setUserMenuOpen((v) => !v)}
           >
-            <FxIcon.CaretDown size={10} color="#6e6b7b" />
+            <span
+              style={{
+                display: 'inline-flex',
+                transition: 'transform 200ms var(--ease-spring)',
+                transform: userMenuOpen ? 'rotate(180deg)' : 'rotate(0deg)',
+              }}
+            >
+              <FxIcon.CaretDown size={10} color="currentColor" />
+            </span>
           </button>
 
           {userMenuOpen && (
             <div
-              className="fx-popover"
-              style={{ top: 'calc(100% + 8px)', right: 0, width: 230, padding: 6 }}
+              className="fx-popover fx-user-menu-popover"
+              style={{ top: 'calc(100% + 8px)', right: 0, width: 242, padding: 6 }}
             >
+              <button
+                type="button"
+                role="switch"
+                aria-checked={isDark}
+                data-testid="menu-dark-mode-toggle"
+                className="fx-user-menu-item fx-user-menu-toggle"
+                onClick={toggleTheme}
+              >
+                <span className="fx-user-menu-item-label">
+                  {isDark ? <FxIcon.Moon size={16} /> : <FxIcon.Sun size={16} />}
+                  <span>Dark Mode</span>
+                </span>
+                <span className={`mfx-toggle-track compact${isDark ? ' on' : ''}`} aria-hidden="true">
+                  <span className="mfx-toggle-thumb" />
+                </span>
+              </button>
+              <div className="fx-user-menu-divider" />
               {!config.mockMode && (
-                <>
-                  <button
-                    type="button"
-                    data-testid="menu-my-passkeys"
-                    onClick={() => {
-                      setUserMenuOpen(false);
-                      setPasskeysModalOpen(true);
-                    }}
-                    style={{
-                      width: '100%',
-                      display: 'flex',
-                      alignItems: 'center',
-                      gap: 12,
-                      padding: '10px 14px',
-                      border: 'none',
-                      borderRadius: 6,
-                      background: 'transparent',
-                      color: '#6e6b7b',
-                      fontSize: 14.5,
-                      fontWeight: 500,
-                      cursor: 'pointer',
-                      textAlign: 'left',
-                    }}
-                    onMouseEnter={(e) => {
-                      e.currentTarget.style.background = '#E5EEFF';
-                      e.currentTarget.style.color = '#0F60FF';
-                    }}
-                    onMouseLeave={(e) => {
-                      e.currentTarget.style.background = 'transparent';
-                      e.currentTarget.style.color = '#6e6b7b';
-                    }}
-                  >
-                    <span>My Passkeys</span>
-                  </button>
-                </>
+                <button
+                  type="button"
+                  data-testid="menu-my-passkeys"
+                  className="fx-user-menu-item"
+                  onClick={() => {
+                    setUserMenuOpen(false);
+                    setPasskeysModalOpen(true);
+                  }}
+                >
+                  <span>My Passkeys</span>
+                </button>
               )}
               <button
                 type="button"
+                className="fx-user-menu-item"
                 onClick={() => {
                   setUserMenuOpen(false);
                   logout();
-                }}
-                style={{
-                  width: '100%',
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: 12,
-                  padding: '10px 14px',
-                  border: 'none',
-                  borderRadius: 6,
-                  background: 'transparent',
-                  color: '#6e6b7b',
-                  fontSize: 15,
-                  fontWeight: 500,
-                  cursor: 'pointer',
-                }}
-                onMouseEnter={(e) => {
-                  e.currentTarget.style.background = '#E5EEFF';
-                  e.currentTarget.style.color = '#0F60FF';
-                }}
-                onMouseLeave={(e) => {
-                  e.currentTarget.style.background = 'transparent';
-                  e.currentTarget.style.color = '#6e6b7b';
                 }}
               >
                 <FxIcon.Power size={17} />
@@ -297,6 +280,8 @@ export function MainShell() {
                   height: 38,
                   borderRadius: 5,
                   border: '1px solid var(--alpha-border)',
+                  background: 'var(--alpha-input-bg)',
+                  color: 'var(--alpha-text-dark)',
                   padding: '0 10px',
                   fontSize: 14,
                 }}

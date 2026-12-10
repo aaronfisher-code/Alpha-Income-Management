@@ -1,4 +1,5 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { formatDateAU, parseDateAU } from '../../domain/rosterUtils';
 import { FxIcon } from './Icons';
 
@@ -33,36 +34,41 @@ export function MfxDatePicker({
 }: MfxDatePickerProps) {
   const [text, setText] = useState(formatDateAU(value));
   const [open, setOpen] = useState(false);
-  const [alignRight, setAlignRight] = useState(false);
-  const [shiftX, setShiftX] = useState(0);
-  const [openUp, setOpenUp] = useState(false);
+  const [popPos, setPopPos] = useState<{ top?: number; bottom?: number; left: number; width: number } | null>(null);
   const initialDate = value ? new Date(`${value}T00:00:00Z`) : new Date();
   const [viewYear, setViewYear] = useState(initialDate.getUTCFullYear());
   const [viewMonth, setViewMonth] = useState(initialDate.getUTCMonth());
   const wrapRef = useRef<HTMLDivElement>(null);
+  const inputWrapRef = useRef<HTMLDivElement>(null);
+  const popoverRef = useRef<HTMLDivElement>(null);
+
+  const updatePosition = useCallback(() => {
+    const anchor = inputWrapRef.current || wrapRef.current;
+    if (!anchor) return;
+    const rect = anchor.getBoundingClientRect();
+    const containerRight =
+      wrapRef.current?.closest('.fx-drawer')?.getBoundingClientRect().right ?? window.innerWidth;
+    const isMobile = window.innerWidth <= 767;
+    const popW = isMobile
+      ? Math.min(Math.max(Math.round(rect.width), 340), window.innerWidth - 24)
+      : Math.min(274, window.innerWidth - 24);
+    const popH = isMobile ? 350 : 270;
+    const shouldAlignRight = rect.left + popW > containerRight - 18 && rect.right - popW >= 12;
+    const rawLeft = shouldAlignRight ? rect.right - popW : rect.left;
+    const left = Math.max(12, Math.min(rawLeft, window.innerWidth - 12 - popW));
+    const openUp = rect.bottom + popH > window.innerHeight - 12 && rect.top > popH + 12;
+    setPopPos({
+      top: openUp ? undefined : rect.bottom + 6,
+      bottom: openUp ? window.innerHeight - rect.top + 6 : undefined,
+      left,
+      width: popW,
+    });
+  }, []);
 
   const toggleOpen = () => {
     setOpen((prev) => {
       const next = !prev;
-      if (next && wrapRef.current) {
-        const rect = wrapRef.current.getBoundingClientRect();
-        const containerRight =
-          wrapRef.current.closest('.fx-drawer')?.getBoundingClientRect().right ?? window.innerWidth;
-        const isMobile = window.innerWidth <= 767;
-        const popW = isMobile
-          ? Math.min(Math.max(rect.width, 340), window.innerWidth - 24)
-          : Math.min(274, window.innerWidth - 24);
-        const popH = isMobile ? 350 : 264;
-        const shouldAlignRight = rect.left + popW > containerRight - 18 && rect.right - popW >= 12;
-        setAlignRight(shouldAlignRight);
-        if (!shouldAlignRight && rect.left + popW > window.innerWidth - 12) {
-          const clampedLeft = Math.max(12, window.innerWidth - 12 - popW);
-          setShiftX(clampedLeft - rect.left);
-        } else {
-          setShiftX(0);
-        }
-        setOpenUp(rect.bottom + popH > window.innerHeight - 12 && rect.top > popH + 12);
-      }
+      if (next) updatePosition();
       return next;
     });
   };
@@ -80,12 +86,35 @@ export function MfxDatePicker({
 
   useEffect(() => {
     if (!open) return;
+    updatePosition();
     const onDoc = (e: MouseEvent) => {
-      if (wrapRef.current && !wrapRef.current.contains(e.target as Node)) setOpen(false);
+      const target = e.target as Node;
+      if (
+        wrapRef.current &&
+        !wrapRef.current.contains(target) &&
+        (!popoverRef.current || !popoverRef.current.contains(target))
+      ) {
+        setOpen(false);
+      }
+    };
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.stopPropagation();
+        e.stopImmediatePropagation();
+        setOpen(false);
+      }
     };
     document.addEventListener('mousedown', onDoc);
-    return () => document.removeEventListener('mousedown', onDoc);
-  }, [open]);
+    window.addEventListener('keydown', onKeyDown, true);
+    window.addEventListener('resize', updatePosition);
+    window.addEventListener('scroll', updatePosition, true);
+    return () => {
+      document.removeEventListener('mousedown', onDoc);
+      window.removeEventListener('keydown', onKeyDown, true);
+      window.removeEventListener('resize', updatePosition);
+      window.removeEventListener('scroll', updatePosition, true);
+    };
+  }, [open, updatePosition]);
 
   const commitText = () => {
     if (!text.trim()) {
@@ -127,7 +156,7 @@ export function MfxDatePicker({
   return (
     <div className="mfx-field" ref={wrapRef} style={{ position: 'relative', width: compact ? 155 : '100%' }}>
       {label && <label className="mfx-field-label">{label}</label>}
-      <div className={`mfx-input-wrap${invalid ? ' invalid' : ''}${disabled ? ' disabled' : ''}`}>
+      <div ref={inputWrapRef} className={`mfx-input-wrap${invalid ? ' invalid' : ''}${disabled ? ' disabled' : ''}`}>
         <input
           type="text"
           value={text}
@@ -148,19 +177,26 @@ export function MfxDatePicker({
           onClick={toggleOpen}
           style={{ padding: 2, flexShrink: 0 }}
         >
-          <FxIcon.Calendar size={17} color={open ? '#0F60FF' : '#6e6b7b'} />
+          <FxIcon.Calendar size={17} color={open ? 'var(--alpha-primary-text)' : 'var(--alpha-text)'} />
         </button>
       </div>
 
-      {open && (
-        <div
-          className="fx-popover fx-cal-popover"
-          style={{
-            maxWidth: 'calc(100vw - 24px)',
-            ...(openUp ? { bottom: 'calc(100% + 6px)', top: 'auto' } : { top: 'calc(100% + 6px)', bottom: 'auto' }),
-            ...(alignRight ? { right: 0, left: 'auto' } : { left: shiftX, right: 'auto' }),
-          }}
-        >
+      {open &&
+        popPos &&
+        createPortal(
+          <div
+            ref={popoverRef}
+            className="fx-popover fx-cal-popover"
+            style={{
+              position: 'fixed',
+              maxWidth: 'calc(100vw - 24px)',
+              top: popPos.top,
+              bottom: popPos.bottom,
+              left: popPos.left,
+              width: popPos.width,
+              zIndex: 200,
+            }}
+          >
           <div className="fx-cal-header">
             <button
               type="button"
@@ -251,7 +287,8 @@ export function MfxDatePicker({
               );
             })}
           </div>
-        </div>
+        </div>,
+        document.body
       )}
     </div>
   );

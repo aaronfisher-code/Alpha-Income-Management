@@ -1,6 +1,7 @@
 import React from 'react';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { AuthProvider, useAuth } from './shell/AuthContext';
+import { ThemeProvider } from './shell/ThemeContext';
 import { DialogPaneProvider } from './components/fx/CloseableDialogPane';
 import { LoginPage } from './shell/LoginPage';
 import { PasskeyEnrollPage } from './shell/PasskeyEnrollPage';
@@ -45,8 +46,8 @@ function AppRoutes() {
           width: '100vw',
           alignItems: 'center',
           justifyContent: 'center',
-          background: '#EDF0F7',
-          color: '#5e5873',
+          background: 'var(--alpha-canvas)',
+          color: 'var(--alpha-heading)',
           fontSize: 15,
         }}
       >
@@ -160,12 +161,14 @@ function AppRoutes() {
 
 export function App() {
   return (
-    <BrowserRouter>
-      <DialogPaneProvider>
-        <AuthProvider>
-          <AppRoutes />
-        </AuthProvider>
-      </DialogPaneProvider>
-    </BrowserRouter>
+    <ThemeProvider>
+      <BrowserRouter>
+        <DialogPaneProvider>
+          <AuthProvider>
+            <AppRoutes />
+          </AuthProvider>
+        </DialogPaneProvider>
+      </BrowserRouter>
+    </ThemeProvider>
   );
 }

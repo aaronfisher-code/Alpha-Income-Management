@@ -64,6 +64,37 @@
 }
 
 :root {
+  color-scheme: light;
+
+  /* Motion Curves */
+  --ease-spring: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-bounce: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --ease-smooth: cubic-bezier(0.4, 0, 0.2, 1);
+
+  /* Liquid Glass Materials (Light) */
+  --glass-blur-sm: blur(12px) saturate(165%);
+  --glass-blur-md: blur(20px) saturate(185%);
+  --glass-blur-lg: blur(28px) saturate(200%);
+  --glass-canvas-bg:
+    radial-gradient(1080px 660px at 8% -10%, rgba(15, 96, 255, 0.12), transparent 60%),
+    radial-gradient(920px 620px at 94% 4%, rgba(82, 216, 239, 0.17), transparent 58%),
+    radial-gradient(840px 600px at 54% 106%, rgba(114, 82, 245, 0.11), transparent 62%),
+    linear-gradient(160deg, #ebf1fb 0%, #e4ecf8 48%, #eef2fb 100%);
+  --glass-surface: linear-gradient(148deg, rgba(255, 255, 255, 0.78), rgba(255, 255, 255, 0.60));
+  --glass-surface-strong: linear-gradient(155deg, rgba(255, 255, 255, 0.90), rgba(247, 250, 255, 0.80));
+  --glass-topbar: linear-gradient(180deg, rgba(255, 255, 255, 0.80), rgba(250, 252, 255, 0.68));
+  --glass-header: linear-gradient(180deg, rgba(246, 249, 255, 0.84), rgba(238, 243, 252, 0.72));
+  --glass-control: rgba(255, 255, 255, 0.68);
+  --glass-control-hover: rgba(255, 255, 255, 0.88);
+  --glass-sidebar: linear-gradient(180deg, rgba(30, 39, 62, 0.90), rgba(20, 27, 46, 0.86));
+  --glass-border: rgba(255, 255, 255, 0.72);
+  --glass-border-outer: rgba(15, 35, 80, 0.08);
+  --glass-border-strong: rgba(255, 255, 255, 0.88);
+  --glass-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.90), inset 0 -1px 0 rgba(15, 35, 80, 0.04);
+  --glass-highlight-strong: inset 0 1.5px 1px rgba(255, 255, 255, 0.95), inset 0 0 0 1px rgba(255, 255, 255, 0.35);
+  --glass-btn-shine: linear-gradient(180deg, rgba(255, 255, 255, 0.28) 0%, rgba(255, 255, 255, 0.04) 52%, rgba(0, 0, 0, 0.06) 100%);
+  --glass-ring-focus: 0 0 0 3px rgba(15, 96, 255, 0.18);
+
   /* MFXColors.css */
   --mfx-blue: #2196f3;
   --mfx-charcoal: #445055;
@@ -77,61 +108,171 @@
   --mfx-text-me: rgba(0, 0, 0, 0.60);
   --mfx-text-disabled: rgba(0, 0, 0, 0.38);
 
-  /* Alpha Income Management palette from FXML & CSS */
+  /* Alpha Income Management palette */
   --alpha-primary: #0f60ff;
   --alpha-primary-hover: #0a52df;
-  --alpha-primary-tint: #e5eeff;
+  --alpha-primary-text: #0f60ff;
+  --alpha-primary-tint: rgba(15, 96, 255, 0.11);
+  --alpha-primary-selected: rgba(15, 96, 255, 0.19);
   --alpha-primary-soft: rgba(15, 96, 255, 0.12);
+  --alpha-primary-border: rgba(15, 96, 255, 0.30);
   --alpha-purple: #5b3fd1;
   --alpha-purple-hover: #4b31b8;
   --alpha-brand-cyan: #52d8ef;
   --alpha-danger: #f9496c;
+  --alpha-danger-hover: #e13257;
   --alpha-danger-dark: #a61b29;
+  --alpha-danger-text: #d32f2f;
+  --alpha-danger-bg: rgba(249, 73, 108, 0.10);
+  --alpha-danger-bg-hover: rgba(249, 73, 108, 0.18);
+  --alpha-danger-border: rgba(249, 73, 108, 0.32);
+  --alpha-danger-badge-bg: rgba(249, 73, 108, 0.13);
+  --alpha-alert-solid: #e53935;
+  --alpha-success-text: #1b7a43;
+  --alpha-success-bg: rgba(27, 122, 67, 0.11);
+  --alpha-success-border: rgba(27, 122, 67, 0.28);
+  --alpha-success-row-bg: rgba(27, 122, 67, 0.06);
+  --alpha-warning-text: #9a5b00;
+  --alpha-warning-bg: rgba(245, 158, 11, 0.13);
+  --alpha-warning-border: rgba(245, 158, 11, 0.34);
+  --alpha-info-bg: rgba(15, 96, 255, 0.08);
+  --alpha-info-border: rgba(15, 96, 255, 0.24);
+  --alpha-info-text: #344054;
   --alpha-target1: #ffbd29;
   --alpha-target2: #ff298d;
 
   /* Shell & Surfaces */
   --alpha-canvas: #edf0f7;
-  --alpha-settings-canvas: #f4f5f8;
-  --alpha-sidebar-bg: #283046;
-  --alpha-sidebar-active-collapsed: #161d31;
-  --alpha-sidebar-text: #b4b7bd;
+  --alpha-settings-canvas: #edf0f7;
+  --alpha-sidebar-bg: #222b42;
+  --alpha-sidebar-active-collapsed: rgba(255, 255, 255, 0.12);
+  --alpha-sidebar-text: #c2c8d6;
   --alpha-surface: #ffffff;
+  --alpha-surface-elevated: #ffffff;
+  --alpha-surface-subtle: rgba(245, 248, 255, 0.72);
+  --alpha-surface-muted: rgba(241, 245, 253, 0.76);
   --alpha-header-bar: #f3f2f7;
-  --alpha-drawer-header: #f8f8f8;
-  --alpha-control-fill: #f0f0f0;
-  --alpha-disabled-cell: #e6e6e6;
-  --alpha-alt-cell: #f9f9f9;
+  --alpha-drawer-header: rgba(245, 248, 255, 0.78);
+  --alpha-control-fill: rgba(235, 240, 250, 0.75);
+  --alpha-input-bg: rgba(255, 255, 255, 0.78);
+  --alpha-disabled-cell: rgba(226, 232, 243, 0.68);
+  --alpha-alt-cell: rgba(239, 245, 255, 0.72);
+  --alpha-hover-subtle: rgba(15, 35, 80, 0.06);
+  --alpha-hover-surface: rgba(255, 255, 255, 0.90);
+  --alpha-xero-hover: rgba(255, 255, 255, 0.92);
+  --alpha-today-bg: rgba(224, 231, 245, 0.85);
+  --alpha-today-hover: rgba(208, 219, 240, 0.95);
+
+  /* Tables & Rows */
+  --alpha-table-row: #ffffff;
+  --alpha-table-row-even: #f9f9f9;
+  --alpha-table-row-hover: #eef4ff;
+  --alpha-mobile-row-even: rgba(245, 248, 255, 0.65);
+  --alpha-mobile-row-active: rgba(15, 96, 255, 0.10);
+  --alpha-closed-row: #d3d3d3;
+  --alpha-closed-row-hover: #c9c9c9;
+  --alpha-closed-card: rgba(224, 228, 238, 0.78);
+  --alpha-closed-card-border: rgba(175, 183, 200, 0.55);
+  --alpha-closed-eod-card: rgba(226, 230, 240, 0.78);
+  --alpha-closed-eod-strip: rgba(255, 255, 255, 0.65);
+  --alpha-inactive-text: #808080;
 
   /* Borders */
-  --alpha-border: #d3d3d3;
-  --alpha-border-light: #e0e0e0;
-  --alpha-border-input: #b2bac9;
-  --alpha-border-grid: #d8d8d8;
+  --alpha-border: rgba(150, 165, 195, 0.42);
+  --alpha-border-light: rgba(160, 175, 205, 0.30);
+  --alpha-border-subtle: rgba(160, 175, 205, 0.24);
+  --alpha-border-input: rgba(140, 156, 188, 0.48);
+  --alpha-border-grid: rgba(160, 175, 205, 0.36);
+  --alpha-outline-btn-border: rgba(110, 120, 148, 0.42);
+  --alpha-xero-text: #4c5266;
+  --alpha-card-border: rgba(255, 255, 255, 0.78);
 
   /* Text */
-  --alpha-heading: #5e5873;
-  --alpha-text: #6e6b7b;
-  --alpha-text-dark: #283046;
+  --alpha-heading: #3b4259;
+  --alpha-text: #5b6278;
+  --alpha-text-dark: #1f273d;
+  --alpha-text-muted: #7c849b;
+  --alpha-text-faint: #b4bccf;
 
-  /* Shadows matching JavaFX DropShadow definitions */
-  --shadow-topbar: 0 6px 12px rgba(0, 0, 0, 0.05);
-  --shadow-card: 0 4px 12px rgba(0, 0, 0, 0.10);
-  --shadow-popover: 0 2px 10px rgba(0, 0, 0, 0.28);
-  --shadow-fab: 0 4px 12px rgba(15, 96, 255, 0.35);
-  --shadow-sidebar-glow: 0 0 10px #0f60ff;
+  /* Controls & Indicators */
+  --alpha-toggle-track: rgba(155, 166, 192, 0.55);
+  --alpha-toggle-thumb: #ffffff;
+  --alpha-checkbox-border: #6e7790;
+  --alpha-spinner-track: rgba(15, 96, 255, 0.16);
+  --alpha-dialog-close-bg: rgba(100, 112, 138, 0.14);
+  --alpha-dialog-close-hover: rgba(100, 112, 138, 0.25);
+  --alpha-backdrop: rgba(15, 23, 42, 0.22);
+  --alpha-dialog-backdrop: rgba(15, 23, 42, 0.34);
+
+  /* Layered Liquid Glass Shadows */
+  --shadow-topbar: 0 8px 24px rgba(15, 35, 80, 0.06), 0 1px 0 rgba(255, 255, 255, 0.75);
+  --shadow-card: 0 10px 30px rgba(15, 35, 80, 0.07), 0 2px 6px rgba(15, 35, 80, 0.04);
+  --shadow-card-hover: 0 16px 38px rgba(15, 35, 80, 0.11), 0 4px 10px rgba(15, 35, 80, 0.05);
+  --shadow-popover: 0 18px 44px rgba(15, 30, 68, 0.18), 0 4px 12px rgba(15, 30, 68, 0.08);
+  --shadow-drawer: -12px 0 40px rgba(15, 30, 68, 0.16);
+  --shadow-dialog: 0 24px 64px rgba(15, 30, 68, 0.24), 0 6px 16px rgba(15, 30, 68, 0.10);
+  --shadow-fab: 0 10px 26px rgba(15, 96, 255, 0.38), inset 0 1px 1px rgba(255, 255, 255, 0.45);
+  --shadow-sidebar-glow: 0 6px 20px rgba(15, 96, 255, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.32);
+  --shadow-shift-card: 0 6px 20px rgba(15, 35, 80, 0.07), 0 1px 3px rgba(15, 35, 80, 0.04);
+  --shadow-shift-card-hover: 0 14px 30px rgba(15, 35, 80, 0.13), 0 4px 10px rgba(15, 96, 255, 0.08);
+
+  /* Charts & Gauges */
+  --chart-grid: rgba(150, 165, 195, 0.32);
+  --chart-axis: rgba(135, 150, 182, 0.45);
+  --chart-label: #5b6278;
+  --chart-guide: #8390ad;
+  --chart-dot-stroke: #ffffff;
+  --chart-tooltip-bg: rgba(255, 255, 255, 0.88);
+  --chart-tooltip-border: rgba(255, 255, 255, 0.82);
+  --chart-actual: #0f60ff;
+  --chart-actual-text: #0f60ff;
+  --chart-t1-text: #c48a00;
+  --chart-t2-text: #d41b72;
+  --gauge-track: rgba(160, 175, 205, 0.22);
+  --gauge-value: #3b4259;
+
+  /* Roster & Leave overlay */
+  --alpha-leave-overlay-bg: rgba(245, 248, 255, 0.68);
+  --alpha-leave-overlay-text: #c75820;
+  --alpha-leave-overlay-shadow: 0 0 10px rgba(255, 255, 255, 0.95);
+
+  /* BAS / Financial highlights */
+  --alpha-yellow-bg: #fff275;
+  --alpha-yellow-text: #282300;
+  --alpha-yellow-pill-bg: #fff263;
+  --alpha-yellow-pill-border: #e3cf00;
+  --alpha-yellow-pill-text: #2e2900;
+  --alpha-money-alt-bg: rgba(15, 96, 255, 0.07);
+  --alpha-money-alt-border: rgba(15, 96, 255, 0.22);
+  --alpha-total-strip-bg: rgba(15, 96, 255, 0.09);
+  --alpha-total-strip-border: rgba(15, 96, 255, 0.22);
+
+  /* AI Scan & PDF viewer */
+  --ai-row-ok: rgba(34, 197, 94, 0.09);
+  --ai-row-warn: rgba(245, 158, 11, 0.11);
+  --ai-row-alert: rgba(249, 73, 108, 0.10);
+  --ai-low-conf-bg: rgba(249, 73, 108, 0.20);
+  --ai-low-conf-text: #8a1526;
+  --alpha-pdf-backdrop: rgba(205, 214, 232, 0.68);
 
   /* Monthly Summary column tints */
-  --ms-yellow-hdr: #ffd966;
-  --ms-yellow-cell: rgba(255, 244, 215, 0.5);
-  --ms-blue-hdr: #8db3e2;
-  --ms-blue-cell: rgba(141, 179, 226, 0.3);
-  --ms-orange-hdr: #fabf8f;
-  --ms-orange-cell: rgba(250, 191, 143, 0.3);
-  --ms-red-hdr: #e06666;
-  --ms-red-cell: rgba(224, 102, 102, 0.3);
-  --ms-green-hdr: #b6d7a8;
-  --ms-green-cell: rgba(182, 215, 168, 0.3);
+  --ms-default-hdr: rgba(241, 245, 253, 0.92);
+  --ms-hdr-text: #2e3447;
+  --ms-yellow-hdr: rgba(255, 217, 102, 0.88);
+  --ms-yellow-cell: rgba(255, 240, 190, 0.42);
+  --ms-blue-hdr: rgba(141, 179, 226, 0.88);
+  --ms-blue-cell: rgba(141, 179, 226, 0.24);
+  --ms-orange-hdr: rgba(250, 191, 143, 0.88);
+  --ms-orange-cell: rgba(250, 191, 143, 0.24);
+  --ms-red-hdr: rgba(224, 102, 102, 0.86);
+  --ms-red-cell: rgba(224, 102, 102, 0.22);
+  --ms-green-hdr: rgba(182, 215, 168, 0.88);
+  --ms-green-cell: rgba(182, 215, 168, 0.26);
+  --ms-footer-bg: rgba(224, 240, 220, 0.94);
+  --ms-footer-sticky-bg: #d9ead3;
+  --ms-footer-border: #a8cca0;
+  --ms-footer-border-inner: #c4dec0;
+  --ms-footer-text: #1f273d;
 
   /* Evidence highlight colors */
   --ev-supplier: #2f80ed;
@@ -139,9 +280,217 @@
   --ev-date: #8e5bd9;
   --ev-amount: #2ca46f;
 
+  /* Scrollbars */
+  --scrollbar-thumb: rgba(100, 114, 145, 0.30);
+  --scrollbar-thumb-hover: rgba(100, 114, 145, 0.52);
+
   --sidebar-collapsed-w: 80px;
   --sidebar-expanded-w: 260px;
   --topbar-h: 60px;
+}
+
+/* ========================================================================
+   Dark Theme — Liquid Glass Midnight Sapphire Palette
+   ======================================================================== */
+:root[data-theme="dark"] {
+  color-scheme: dark;
+
+  /* Liquid Glass Materials (Dark) */
+  --glass-canvas-bg:
+    radial-gradient(1100px 680px at 10% -8%, rgba(47, 120, 255, 0.22), transparent 58%),
+    radial-gradient(900px 620px at 94% 6%, rgba(82, 216, 239, 0.14), transparent 55%),
+    radial-gradient(880px 640px at 52% 108%, rgba(124, 77, 255, 0.19), transparent 60%),
+    linear-gradient(160deg, #0d1323 0%, #121b31 50%, #0f172a 100%);
+  --glass-surface: linear-gradient(148deg, rgba(36, 46, 74, 0.72), rgba(24, 32, 54, 0.56));
+  --glass-surface-strong: linear-gradient(155deg, rgba(34, 44, 72, 0.88), rgba(22, 30, 52, 0.80));
+  --glass-topbar: linear-gradient(180deg, rgba(28, 37, 60, 0.80), rgba(22, 30, 50, 0.70));
+  --glass-header: linear-gradient(180deg, rgba(30, 40, 66, 0.86), rgba(23, 31, 52, 0.76));
+  --glass-control: rgba(18, 25, 44, 0.62);
+  --glass-control-hover: rgba(34, 46, 74, 0.78);
+  --glass-sidebar: linear-gradient(180deg, rgba(18, 25, 44, 0.88), rgba(13, 19, 34, 0.84));
+  --glass-border: rgba(180, 204, 255, 0.14);
+  --glass-border-outer: rgba(0, 0, 0, 0.35);
+  --glass-border-strong: rgba(186, 210, 255, 0.22);
+  --glass-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.14), inset 0 -1px 0 rgba(0, 0, 0, 0.26);
+  --glass-highlight-strong: inset 0 1.5px 1px rgba(255, 255, 255, 0.19), inset 0 0 0 1px rgba(255, 255, 255, 0.05);
+  --glass-ring-focus: 0 0 0 3px rgba(76, 148, 255, 0.28);
+
+  --mfx-text-he: rgba(232, 236, 244, 0.92);
+  --mfx-text-me: rgba(166, 176, 195, 0.78);
+  --mfx-text-disabled: rgba(166, 176, 195, 0.42);
+
+  /* Accents & Semantic Colors */
+  --alpha-primary: #2f78ff;
+  --alpha-primary-hover: #1f66eb;
+  --alpha-primary-text: #72aeff;
+  --alpha-primary-tint: rgba(59, 130, 246, 0.20);
+  --alpha-primary-selected: rgba(59, 130, 246, 0.32);
+  --alpha-primary-soft: rgba(59, 130, 246, 0.16);
+  --alpha-primary-border: rgba(96, 165, 250, 0.42);
+  --alpha-purple: #7357eb;
+  --alpha-purple-hover: #6245de;
+  --alpha-danger: #f9496c;
+  --alpha-danger-hover: #e5385c;
+  --alpha-danger-dark: #ff8298;
+  --alpha-danger-text: #ff7a90;
+  --alpha-danger-bg: rgba(249, 73, 108, 0.15);
+  --alpha-danger-bg-hover: rgba(249, 73, 108, 0.25);
+  --alpha-danger-border: rgba(249, 73, 108, 0.42);
+  --alpha-danger-badge-bg: rgba(249, 73, 108, 0.22);
+  --alpha-alert-solid: #dc2626;
+  --alpha-success-text: #4ade80;
+  --alpha-success-bg: rgba(34, 197, 94, 0.16);
+  --alpha-success-border: rgba(74, 222, 128, 0.35);
+  --alpha-success-row-bg: rgba(34, 197, 94, 0.10);
+  --alpha-warning-text: #fbbf24;
+  --alpha-warning-bg: rgba(245, 158, 11, 0.17);
+  --alpha-warning-border: rgba(251, 191, 36, 0.38);
+  --alpha-info-bg: rgba(59, 130, 246, 0.16);
+  --alpha-info-border: rgba(96, 165, 250, 0.38);
+  --alpha-info-text: #bfdbfe;
+
+  /* Shell & Surfaces */
+  --alpha-canvas: #0f172a;
+  --alpha-settings-canvas: #0f172a;
+  --alpha-sidebar-bg: #161f36;
+  --alpha-sidebar-active-collapsed: rgba(76, 148, 255, 0.20);
+  --alpha-sidebar-text: #b7c0d4;
+  --alpha-surface: #1e2842;
+  --alpha-surface-elevated: #25314f;
+  --alpha-surface-subtle: rgba(24, 33, 55, 0.72);
+  --alpha-surface-muted: rgba(20, 28, 48, 0.72);
+  --alpha-header-bar: #1a233b;
+  --alpha-drawer-header: rgba(24, 33, 55, 0.80);
+  --alpha-control-fill: rgba(20, 28, 48, 0.68);
+  --alpha-input-bg: rgba(16, 23, 40, 0.68);
+  --alpha-disabled-cell: rgba(18, 25, 42, 0.72);
+  --alpha-alt-cell: rgba(30, 42, 70, 0.68);
+  --alpha-hover-subtle: rgba(255, 255, 255, 0.08);
+  --alpha-hover-surface: rgba(44, 58, 90, 0.78);
+  --alpha-xero-hover: rgba(44, 58, 90, 0.80);
+  --alpha-today-bg: rgba(48, 61, 94, 0.78);
+  --alpha-today-hover: rgba(61, 77, 118, 0.88);
+
+  /* Tables & Rows */
+  --alpha-table-row: rgba(30, 40, 66, 0.56);
+  --alpha-table-row-even: rgba(23, 32, 54, 0.62);
+  --alpha-table-row-hover: rgba(59, 130, 246, 0.16);
+  --alpha-mobile-row-even: rgba(23, 32, 54, 0.55);
+  --alpha-mobile-row-active: rgba(59, 130, 246, 0.20);
+  --alpha-closed-row: rgba(16, 22, 38, 0.78);
+  --alpha-closed-row-hover: rgba(24, 32, 54, 0.85);
+  --alpha-closed-card: rgba(18, 25, 42, 0.72);
+  --alpha-closed-card-border: rgba(60, 74, 108, 0.48);
+  --alpha-closed-eod-card: rgba(18, 25, 42, 0.72);
+  --alpha-closed-eod-strip: rgba(15, 21, 36, 0.74);
+  --alpha-inactive-text: #7d88a3;
+
+  /* Borders */
+  --alpha-border: rgba(148, 174, 224, 0.22);
+  --alpha-border-light: rgba(148, 174, 224, 0.16);
+  --alpha-border-subtle: rgba(148, 174, 224, 0.13);
+  --alpha-border-input: rgba(148, 174, 224, 0.28);
+  --alpha-border-grid: rgba(148, 174, 224, 0.19);
+  --alpha-outline-btn-border: rgba(148, 174, 224, 0.30);
+  --alpha-xero-text: #e6ecf8;
+  --alpha-card-border: rgba(180, 204, 255, 0.14);
+
+  /* Text */
+  --alpha-heading: #e4eaf6;
+  --alpha-text: #a9b5cc;
+  --alpha-text-dark: #f0f4fc;
+  --alpha-text-muted: #8693ae;
+  --alpha-text-faint: #566380;
+
+  /* Controls & Indicators */
+  --alpha-toggle-track: rgba(94, 112, 152, 0.52);
+  --alpha-toggle-thumb: #eef2fa;
+  --alpha-checkbox-border: #7c8aa8;
+  --alpha-spinner-track: rgba(114, 174, 255, 0.22);
+  --alpha-dialog-close-bg: rgba(255, 255, 255, 0.10);
+  --alpha-dialog-close-hover: rgba(255, 255, 255, 0.20);
+  --alpha-backdrop: rgba(4, 8, 18, 0.48);
+  --alpha-dialog-backdrop: rgba(4, 8, 18, 0.62);
+
+  /* Layered Liquid Glass Shadows (Dark) */
+  --shadow-topbar: 0 10px 28px rgba(0, 0, 0, 0.34), 0 1px 0 rgba(180, 204, 255, 0.10);
+  --shadow-card: 0 12px 32px rgba(0, 0, 0, 0.34), 0 2px 6px rgba(0, 0, 0, 0.22);
+  --shadow-card-hover: 0 18px 42px rgba(0, 0, 0, 0.44), 0 4px 12px rgba(47, 120, 255, 0.12);
+  --shadow-popover: 0 20px 48px rgba(0, 0, 0, 0.58), 0 4px 14px rgba(0, 0, 0, 0.32);
+  --shadow-drawer: -12px 0 42px rgba(0, 0, 0, 0.54);
+  --shadow-dialog: 0 26px 68px rgba(0, 0, 0, 0.64), 0 8px 20px rgba(0, 0, 0, 0.38);
+  --shadow-fab: 0 10px 28px rgba(47, 120, 255, 0.48), inset 0 1px 1px rgba(255, 255, 255, 0.35);
+  --shadow-sidebar-glow: 0 6px 22px rgba(47, 120, 255, 0.52), inset 0 1px 0 rgba(255, 255, 255, 0.28);
+  --shadow-shift-card: 0 6px 20px rgba(0, 0, 0, 0.32);
+  --shadow-shift-card-hover: 0 14px 32px rgba(0, 0, 0, 0.46), 0 0 0 1px rgba(114, 174, 255, 0.22);
+
+  /* Charts & Gauges */
+  --chart-grid: rgba(148, 174, 224, 0.16);
+  --chart-axis: rgba(148, 174, 224, 0.28);
+  --chart-label: #a0adc7;
+  --chart-guide: #7e8dae;
+  --chart-dot-stroke: #1e2842;
+  --chart-tooltip-bg: rgba(22, 30, 52, 0.90);
+  --chart-tooltip-border: rgba(180, 204, 255, 0.20);
+  --chart-actual: #529bff;
+  --chart-actual-text: #72aeff;
+  --chart-t1-text: #fbbf24;
+  --chart-t2-text: #ff5ca8;
+  --gauge-track: rgba(148, 174, 224, 0.16);
+  --gauge-value: #eef2fa;
+
+  /* Roster & Leave overlay */
+  --alpha-leave-overlay-bg: rgba(15, 23, 42, 0.74);
+  --alpha-leave-overlay-text: #fb923c;
+  --alpha-leave-overlay-shadow: 0 0 12px rgba(10, 15, 30, 0.95);
+
+  /* BAS / Financial highlights */
+  --alpha-yellow-bg: rgba(110, 86, 10, 0.78);
+  --alpha-yellow-text: #fde047;
+  --alpha-yellow-pill-bg: rgba(250, 204, 21, 0.22);
+  --alpha-yellow-pill-border: rgba(250, 204, 21, 0.48);
+  --alpha-yellow-pill-text: #fde047;
+  --alpha-money-alt-bg: rgba(59, 130, 246, 0.15);
+  --alpha-money-alt-border: rgba(96, 165, 250, 0.36);
+  --alpha-total-strip-bg: rgba(59, 130, 246, 0.17);
+  --alpha-total-strip-border: rgba(96, 165, 250, 0.34);
+
+  /* AI Scan & PDF viewer */
+  --ai-row-ok: rgba(34, 197, 94, 0.13);
+  --ai-row-warn: rgba(245, 158, 11, 0.14);
+  --ai-row-alert: rgba(249, 73, 108, 0.15);
+  --ai-low-conf-bg: rgba(249, 73, 108, 0.32);
+  --ai-low-conf-text: #ffc2cc;
+  --alpha-pdf-backdrop: rgba(10, 16, 30, 0.85);
+
+  /* Monthly Summary column tints */
+  --ms-default-hdr: rgba(24, 33, 56, 0.94);
+  --ms-hdr-text: #eef3fc;
+  --ms-yellow-hdr: rgba(96, 76, 20, 0.92);
+  --ms-yellow-cell: rgba(255, 217, 102, 0.12);
+  --ms-blue-hdr: rgba(30, 58, 98, 0.92);
+  --ms-blue-cell: rgba(96, 165, 250, 0.13);
+  --ms-orange-hdr: rgba(96, 54, 24, 0.92);
+  --ms-orange-cell: rgba(251, 146, 60, 0.13);
+  --ms-red-hdr: rgba(98, 34, 45, 0.92);
+  --ms-red-cell: rgba(248, 113, 113, 0.14);
+  --ms-green-hdr: rgba(28, 72, 49, 0.92);
+  --ms-green-cell: rgba(74, 222, 128, 0.13);
+  --ms-footer-bg: rgba(26, 54, 40, 0.96);
+  --ms-footer-sticky-bg: #173023;
+  --ms-footer-border: #2f684a;
+  --ms-footer-border-inner: #25523b;
+  --ms-footer-text: #e6f9ed;
+
+  /* Scrollbars */
+  --scrollbar-thumb: rgba(166, 180, 210, 0.28);
+  --scrollbar-thumb-hover: rgba(166, 180, 210, 0.48);
+}
+
+html.theme-switching *,
+html.theme-switching *::before,
+html.theme-switching *::after {
+  transition: none !important;
 }
 
 *, *::before, *::after {
@@ -155,7 +504,9 @@ html, body, #root {
   height: 100%;
   font-family: 'Montserrat', -apple-system, BlinkMacSystemFont, sans-serif;
   color: var(--alpha-text);
-  background: var(--alpha-canvas);
+  background: var(--glass-canvas-bg);
+  background-color: var(--alpha-canvas);
+  background-attachment: fixed;
   -webkit-font-smoothing: antialiased;
 }
 
@@ -163,7 +514,18 @@ button, input, select, textarea {
   font-family: inherit;
 }
 
-/* MaterialFX-inspired slim scrollbars */
+input::placeholder,
+textarea::placeholder {
+  color: var(--alpha-text-muted);
+  opacity: 0.85;
+}
+
+select option {
+  background: var(--alpha-surface-elevated);
+  color: var(--alpha-text-dark);
+}
+
+/* MaterialFX-inspired slim glass scrollbars */
 ::-webkit-scrollbar {
   width: 8px;
   height: 8px;
@@ -172,9 +534,60 @@ button, input, select, textarea {
   background: transparent;
 }
 ::-webkit-scrollbar-thumb {
-  background: rgba(110, 107, 123, 0.35);
-  border-radius: 4px;
+  background: var(--scrollbar-thumb);
+  border-radius: 999px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(110, 107, 123, 0.55);
+  background: var(--scrollbar-thumb-hover);
+}
+
+/* Global Liquid Glass Keyframes */
+@keyframes fx-page-enter {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.994);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes fx-popover-in {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes fx-dialog-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.95);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes fx-backdrop-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
 }

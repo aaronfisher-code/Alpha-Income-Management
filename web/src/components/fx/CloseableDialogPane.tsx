@@ -155,9 +155,9 @@ export function DialogPaneProvider({ children }: { children: React.ReactNode }) 
                     style={{
                       color:
                         dlg.kind === 'error'
-                          ? '#a61b29'
+                          ? 'var(--alpha-danger-dark)'
                           : dlg.kind === 'warning'
-                            ? '#9a6700'
+                            ? 'var(--alpha-warning-text)'
                             : 'var(--alpha-text-dark)',
                     }}
                   >

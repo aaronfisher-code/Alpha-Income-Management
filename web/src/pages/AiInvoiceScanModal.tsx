@@ -99,9 +99,9 @@ function isRowAccepted(status: InvoiceReconciliationRow['status']): boolean {
 }
 
 function rowBgColor(status: InvoiceReconciliationRow['status']): string {
-  if (status === 'MATCHED' || status === 'ACCEPTED' || status === 'SAVED') return '#f0fbf5';
-  if (status === 'WITHIN_TOLERANCE') return '#fff9e9';
-  return '#fff0f1';
+  if (status === 'MATCHED' || status === 'ACCEPTED' || status === 'SAVED') return 'var(--ai-row-ok)';
+  if (status === 'WITHIN_TOLERANCE') return 'var(--ai-row-warn)';
+  return 'var(--ai-row-alert)';
 }
 
 function rowStatusBadgeTone(status: InvoiceReconciliationRow['status']): string {
@@ -547,7 +547,7 @@ export function AiInvoiceScanModal({
                       tabIndex={0}
                       style={{
                         borderColor: selected ? 'var(--alpha-primary)' : undefined,
-                        background: selected ? '#eef4ff' : undefined,
+                        background: selected ? 'var(--alpha-primary-tint)' : undefined,
                         padding: '10px 12px',
                         gap: 5,
                       }}
@@ -600,7 +600,7 @@ export function AiInvoiceScanModal({
                           key={`${c.values.invoiceNo}-${idx}`}
                           style={{
                             cursor: 'pointer',
-                            background: selected ? '#e5eeff' : undefined,
+                            background: selected ? 'var(--alpha-primary-tint)' : undefined,
                           }}
                           onClick={() => setPickedIdx(idx)}
                         >
@@ -874,25 +874,25 @@ export function AiInvoiceScanModal({
       {/* Header: desktop keeps persistent 12-ai-invoice-scan.png header; mobile adapts cleanly per stage */}
       {!isMobile ? (
         <div>
-          <div style={{ fontSize: 11, fontWeight: 700, color: '#0f60ff', letterSpacing: '0.06em' }}>
+          <div style={{ fontSize: 11, fontWeight: 700, color: 'var(--alpha-primary-text)', letterSpacing: '0.06em' }}>
             DOCUMENT AI
           </div>
-          <h2 style={{ margin: '2px 0 4px 0', fontSize: 24, fontWeight: 600, color: '#283046' }}>
+          <h2 style={{ margin: '2px 0 4px 0', fontSize: 24, fontWeight: 600, color: 'var(--alpha-text-dark)' }}>
             Document review queue
           </h2>
-          <div style={{ fontSize: 13, color: '#6e6b7b' }}>
+          <div style={{ fontSize: 13, color: 'var(--alpha-text)' }}>
             Review invoices and statements discovered in this store&apos;s watched Google Drive folders.
           </div>
         </div>
       ) : stage === 'queue' ? (
         <div className="fx-ai-mobile-queue-head">
-          <div style={{ fontSize: 10.5, fontWeight: 700, color: '#0f60ff', letterSpacing: '0.06em' }}>
+          <div style={{ fontSize: 10.5, fontWeight: 700, color: 'var(--alpha-primary-text)', letterSpacing: '0.06em' }}>
             DOCUMENT AI
           </div>
-          <h2 style={{ margin: '1px 0 2px 0', fontSize: 19, fontWeight: 600, color: '#283046', lineHeight: 1.2 }}>
+          <h2 style={{ margin: '1px 0 2px 0', fontSize: 19, fontWeight: 600, color: 'var(--alpha-text-dark)', lineHeight: 1.2 }}>
             Document review queue
           </h2>
-          <div style={{ fontSize: 12, color: '#6e6b7b', lineHeight: 1.35 }}>
+          <div style={{ fontSize: 12, color: 'var(--alpha-text)', lineHeight: 1.35 }}>
             Review invoices and statements from watched Drive folders.
           </div>
         </div>
@@ -989,7 +989,7 @@ export function AiInvoiceScanModal({
         ) : (
           <div className="fx-ai-toolbar">
             <div className="fx-ai-toolbar-group">
-              <span style={{ fontSize: 12.5, color: '#6e6b7b' }}>
+              <span style={{ fontSize: 12.5, color: 'var(--alpha-text)' }}>
                 Source folders and automatic scanning are managed from Settings.
               </span>
               <button
@@ -1035,7 +1035,7 @@ export function AiInvoiceScanModal({
 
       {loadProgress && (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 4, flexShrink: 0 }}>
-          <div style={{ fontSize: 12, color: '#6e6b7b' }}>
+          <div style={{ fontSize: 12, color: 'var(--alpha-text)' }}>
             Reconciling documents ({loadProgress.done} / {loadProgress.total})...
           </div>
           <div className="mfx-progress-bar" />
@@ -1057,7 +1057,7 @@ export function AiInvoiceScanModal({
             >
               &lsaquo; Back to queue
             </button>
-            <span style={{ fontWeight: 600, fontSize: 14, color: '#283046' }}>
+            <span style={{ fontWeight: 600, fontSize: 14, color: 'var(--alpha-text-dark)' }}>
               {activeKind === 'STATEMENT' ? 'Statement reconciliation' : 'Reconciliation results'}
             </span>
           </div>
@@ -1109,20 +1109,20 @@ export function AiInvoiceScanModal({
           </div>
         ) : (
           <div className="fx-ai-statement-totals">
-            <div style={{ background: '#f8f8fb', border: '1px solid #e2e1e7', borderRadius: 8, padding: '10px 14px' }}>
-              <div style={{ fontSize: 11, fontWeight: 600, color: '#6e6b7b' }}>PRINTED STATEMENT AMOUNT</div>
-              <div style={{ fontSize: 18, fontWeight: 600, color: '#283046', marginTop: 4 }}>
+            <div style={{ background: 'var(--glass-surface)', border: '1px solid var(--glass-border)', boxShadow: 'var(--glass-highlight)', borderRadius: 12, padding: '10px 14px' }}>
+              <div style={{ fontSize: 11, fontWeight: 600, color: 'var(--alpha-text)' }}>PRINTED STATEMENT AMOUNT</div>
+              <div style={{ fontSize: 18, fontWeight: 600, color: 'var(--alpha-text-dark)', marginTop: 4 }}>
                 {statementTotals.printed !== null ? fmtCents(statementTotals.printed) : 'Unavailable'}
               </div>
             </div>
-            <div style={{ background: '#f8f8fb', border: '1px solid #e2e1e7', borderRadius: 8, padding: '10px 14px' }}>
-              <div style={{ fontSize: 11, fontWeight: 600, color: '#6e6b7b' }}>EXTRACTED INVOICES + CREDITS</div>
-              <div style={{ fontSize: 18, fontWeight: 600, color: '#283046', marginTop: 4 }}>
+            <div style={{ background: 'var(--glass-surface)', border: '1px solid var(--glass-border)', boxShadow: 'var(--glass-highlight)', borderRadius: 12, padding: '10px 14px' }}>
+              <div style={{ fontSize: 11, fontWeight: 600, color: 'var(--alpha-text)' }}>EXTRACTED INVOICES + CREDITS</div>
+              <div style={{ fontSize: 18, fontWeight: 600, color: 'var(--alpha-text-dark)', marginTop: 4 }}>
                 {fmtCents(statementTotals.extracted)}
               </div>
             </div>
-            <div style={{ background: '#f8f8fb', border: '1px solid #e2e1e7', borderRadius: 8, padding: '10px 14px' }}>
-              <div style={{ fontSize: 11, fontWeight: 600, color: '#6e6b7b' }}>STATEMENT VARIANCE</div>
+            <div style={{ background: 'var(--glass-surface)', border: '1px solid var(--glass-border)', boxShadow: 'var(--glass-highlight)', borderRadius: 12, padding: '10px 14px' }}>
+              <div style={{ fontSize: 11, fontWeight: 600, color: 'var(--alpha-text)' }}>STATEMENT VARIANCE</div>
               <div
                 style={{
                   fontSize: 18,
@@ -1130,12 +1130,12 @@ export function AiInvoiceScanModal({
                   marginTop: 4,
                   color:
                     statementTotals.variance === null
-                      ? '#6e6b7b'
+                      ? 'var(--alpha-text)'
                       : statementTotals.variance === 0
-                        ? '#27865e'
+                        ? 'var(--alpha-success-text)'
                         : Math.abs(statementTotals.variance) <= 20
-                          ? '#b77b00'
-                          : '#c63748',
+                          ? 'var(--alpha-warning-text)'
+                          : 'var(--alpha-danger-text)',
                 }}
               >
                 {statementTotals.variance !== null ? fmtCents(statementTotals.variance) : '—'}
@@ -1148,7 +1148,7 @@ export function AiInvoiceScanModal({
       {/* STAGE 1: QUEUE TABLE / MOBILE CARDS */}
       {stage === 'queue' && (
         <div style={{ flex: 1, display: 'flex', flexDirection: 'column', minHeight: 0, gap: 8 }}>
-          <div style={{ fontSize: 13.5, fontWeight: 600, color: '#283046' }}>
+          <div style={{ fontSize: 13.5, fontWeight: 600, color: 'var(--alpha-text-dark)' }}>
             {queueLoading ? 'Loading the store review queue...' : 'Waiting for review'}
           </div>
           {isCompact ? (
@@ -1178,7 +1178,7 @@ export function AiInvoiceScanModal({
                     </div>
 
                     {b.error && (
-                      <div className="fx-mobile-card-note" style={{ background: '#fff0f1', color: '#a61b29' }}>
+                      <div className="fx-mobile-card-note" style={{ background: 'var(--alpha-danger-bg)', color: 'var(--alpha-danger-dark)' }}>
                         {b.error}
                       </div>
                     )}
@@ -1328,7 +1328,7 @@ export function AiInvoiceScanModal({
               </table>
             </div>
           )}
-          <div style={{ fontSize: 11.5, color: '#8a8896', flexShrink: 0, paddingBottom: isMobile ? 10 : 0 }}>
+          <div style={{ fontSize: 11.5, color: 'var(--alpha-text-muted)', flexShrink: 0, paddingBottom: isMobile ? 10 : 0 }}>
             {isMobile
               ? 'Auto-refreshes every 5s. Manage source folders in Settings.'
               : 'Queued means waiting for the worker; Scanning means Gemini is processing; Failed rows show a reason and can be retried. This table refreshes every 5 seconds.'}
@@ -1401,7 +1401,7 @@ export function AiInvoiceScanModal({
           ) : (
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8 }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-                <span style={{ fontSize: 12.5, color: '#6e6b7b' }}>{selectedKeys.size} selected</span>
+                <span style={{ fontSize: 12.5, color: 'var(--alpha-text)' }}>{selectedKeys.size} selected</span>
                 <button
                   type="button"
                   className="mfx-btn mfx-btn-outline"
@@ -1456,7 +1456,7 @@ export function AiInvoiceScanModal({
                   setBulkField(e.target.value as typeof bulkField);
                   setBulkValue('');
                 }}
-                style={{ height: 36, borderRadius: 5, border: '1px solid var(--alpha-border)', padding: '0 8px', background: '#ffffff' }}
+                style={{ height: 36, borderRadius: 5, border: '1px solid var(--alpha-border)', padding: '0 8px', background: 'var(--alpha-input-bg)', color: 'var(--alpha-text-dark)' }}
               >
                 <option value="SUPPLIER">Supplier</option>
                 <option value="DATE">Document date</option>
@@ -1469,7 +1469,7 @@ export function AiInvoiceScanModal({
                   <select
                     value={bulkValue}
                     onChange={(e) => setBulkValue(e.target.value)}
-                    style={{ height: 36, borderRadius: 5, border: '1px solid var(--alpha-border)', padding: '0 8px', background: '#ffffff' }}
+                    style={{ height: 36, borderRadius: 5, border: '1px solid var(--alpha-border)', padding: '0 8px', background: 'var(--alpha-input-bg)', color: 'var(--alpha-text-dark)' }}
                   >
                     <option value="">Choose supplier...</option>
                     {suppliers.map((s) => (
@@ -1484,7 +1484,7 @@ export function AiInvoiceScanModal({
                       placeholder="New supplier name"
                       value={bulkCustomSupplier}
                       onChange={(e) => setBulkCustomSupplier(e.target.value)}
-                      style={{ height: 36, borderRadius: 5, border: '1px solid var(--alpha-border)', padding: '0 8px', background: '#ffffff' }}
+                      style={{ height: 36, borderRadius: 5, border: '1px solid var(--alpha-border)', padding: '0 8px', background: 'var(--alpha-input-bg)', color: 'var(--alpha-text-dark)' }}
                     />
                   )}
                 </>
@@ -1493,7 +1493,7 @@ export function AiInvoiceScanModal({
                   type={bulkField === 'NOTES' ? 'text' : 'date'}
                   value={bulkValue}
                   onChange={(e) => setBulkValue(e.target.value)}
-                  style={{ height: 36, borderRadius: 5, border: '1px solid var(--alpha-border)', padding: '0 8px', background: '#ffffff' }}
+                  style={{ height: 36, borderRadius: 5, border: '1px solid var(--alpha-border)', padding: '0 8px', background: 'var(--alpha-input-bg)', color: 'var(--alpha-text-dark)' }}
                 />
               )}
 
@@ -1650,19 +1650,19 @@ export function AiInvoiceScanModal({
                           />
                         </td>
                         <td style={{ fontWeight: 600, fontSize: 11 }}>{r.status}</td>
-                        <td className="left" style={{ background: low(fc.supplier) ? '#ffd9de' : undefined }}>
+                        <td className="left" style={{ background: low(fc.supplier) ? 'var(--ai-low-conf-bg)' : undefined, color: low(fc.supplier) ? 'var(--ai-low-conf-text)' : undefined }}>
                           {r.scanned.supplierName}
                         </td>
-                        <td style={{ background: low(fc.reference) ? '#ffd9de' : undefined }}>
+                        <td style={{ background: low(fc.reference) ? 'var(--ai-low-conf-bg)' : undefined, color: low(fc.reference) ? 'var(--ai-low-conf-text)' : undefined }}>
                           {r.matchedReference || r.scanned.invoiceNo}
                         </td>
-                        <td style={{ background: low(fc.type) ? '#ffd9de' : undefined }}>
+                        <td style={{ background: low(fc.type) ? 'var(--ai-low-conf-bg)' : undefined, color: low(fc.type) ? 'var(--ai-low-conf-text)' : undefined }}>
                           {r.scanned.documentType}
                         </td>
-                        <td style={{ background: low(fc.date) ? '#ffd9de' : undefined }}>
+                        <td style={{ background: low(fc.date) ? 'var(--ai-low-conf-bg)' : undefined, color: low(fc.date) ? 'var(--ai-low-conf-text)' : undefined }}>
                           {formatDateAU(r.scanned.invoiceDate)}
                         </td>
-                        <td style={{ background: low(fc.amount) ? '#ffd9de' : undefined }}>
+                        <td style={{ background: low(fc.amount) ? 'var(--ai-low-conf-bg)' : undefined, color: low(fc.amount) ? 'var(--ai-low-conf-text)' : undefined }}>
                           {fmtCents(r.scanned.amountCents)}
                         </td>
                         <td>{fmtCents(r.expectedAmountCents)}</td>
@@ -1778,9 +1778,9 @@ export function AiInvoiceScanModal({
 
             <div className="fx-ai-details-pane">
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
-                <span style={{ fontWeight: 600, fontSize: 14, color: '#283046' }}>Document details</span>
+                <span style={{ fontWeight: 600, fontSize: 14, color: 'var(--alpha-text-dark)' }}>Document details</span>
                 {!isMobile && (
-                  <span style={{ fontSize: 11.5, fontWeight: 600, color: '#0f60ff' }}>{activeRow.status}</span>
+                  <span style={{ fontSize: 11.5, fontWeight: 600, color: 'var(--alpha-primary-text)' }}>{activeRow.status}</span>
                 )}
               </div>
 
@@ -1885,7 +1885,7 @@ export function AiInvoiceScanModal({
                       />
                     </div>
                     {activeRow.scanned.dueDateEstimated && (
-                      <span style={{ fontSize: 11, color: '#b77b00' }}>Estimated (+30 days)</span>
+                      <span style={{ fontSize: 11, color: 'var(--alpha-warning-text)' }}>Estimated (+30 days)</span>
                     )}
                   </div>
                 )}

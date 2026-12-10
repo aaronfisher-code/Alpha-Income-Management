@@ -48,9 +48,7 @@ export function BootstrapPane({
   const autoRows = fillHeight
     ? minRowHeight
       ? `minmax(${minRowHeight}px, 1fr)`
-      : bp === 'lg' || bp === 'xl'
-        ? 'minmax(0, 1fr)'
-        : 'auto'
+      : 'minmax(0, 1fr)'
     : undefined;
 
   return (
@@ -67,8 +65,9 @@ export function BootstrapPane({
           width: '100%',
           ...(fillHeight
             ? {
-                flex: '1 0 auto',
-                minHeight: '100%',
+                flex: minRowHeight ? '1 0 auto' : '1 1 0',
+                height: minRowHeight ? undefined : '100%',
+                minHeight: minRowHeight ? '100%' : 0,
                 alignItems: 'stretch',
               }
             : {}),

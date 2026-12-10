@@ -1,4 +1,5 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { FxIcon } from './Icons';
 
 export interface FilterComboOption<T> {
@@ -41,7 +42,10 @@ export function ActionableFilterComboBox<T>({
 }: ActionableFilterComboBoxProps<T>) {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
+  const [popPos, setPopPos] = useState<{ top?: number; bottom?: number; left: number; width: number } | null>(null);
   const rootRef = useRef<HTMLDivElement>(null);
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const popupRef = useRef<HTMLDivElement>(null);
 
   const selected = useMemo(
     () => options.find((o) => String(o.key) === String(selectedKey)) ?? null,
@@ -54,28 +58,67 @@ export function ActionableFilterComboBox<T>({
     return options.filter((o) => o.label.toLowerCase().includes(q));
   }, [options, query]);
 
+  const updatePosition = useCallback(() => {
+    const trigger = triggerRef.current || rootRef.current;
+    if (!trigger) return;
+    const rect = trigger.getBoundingClientRect();
+    const popW = Math.min(Math.max(Math.round(rect.width), 220), window.innerWidth - 24);
+    const left = Math.max(12, Math.min(rect.left, window.innerWidth - 12 - popW));
+    const popH = 290;
+    const openUp = rect.bottom + popH > window.innerHeight - 12 && rect.top > popH + 12;
+    setPopPos({
+      top: openUp ? undefined : rect.bottom + 6,
+      bottom: openUp ? window.innerHeight - rect.top + 6 : undefined,
+      left,
+      width: popW,
+    });
+  }, []);
+
   useEffect(() => {
     if (!open) return;
+    updatePosition();
     const onDocClick = (e: MouseEvent) => {
-      if (rootRef.current && !rootRef.current.contains(e.target as Node)) {
+      const target = e.target as Node;
+      if (
+        rootRef.current &&
+        !rootRef.current.contains(target) &&
+        (!popupRef.current || !popupRef.current.contains(target))
+      ) {
+        setOpen(false);
+      }
+    };
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.stopPropagation();
+        e.stopImmediatePropagation();
         setOpen(false);
       }
     };
     document.addEventListener('mousedown', onDocClick);
-    return () => document.removeEventListener('mousedown', onDocClick);
-  }, [open]);
+    window.addEventListener('keydown', onKeyDown, true);
+    window.addEventListener('resize', updatePosition);
+    window.addEventListener('scroll', updatePosition, true);
+    return () => {
+      document.removeEventListener('mousedown', onDocClick);
+      window.removeEventListener('keydown', onKeyDown, true);
+      window.removeEventListener('resize', updatePosition);
+      window.removeEventListener('scroll', updatePosition, true);
+    };
+  }, [open, updatePosition]);
 
   return (
     <div className={`mfx-field ${className}`} ref={rootRef}>
       {label && <label className="mfx-field-label">{label}</label>}
       <div className="fx-combo-root">
         <button
+          ref={triggerRef}
           type="button"
           className={`fx-combo-trigger${variant === 'topbar' ? ' topbar-variant' : ''}${open ? ' open' : ''}`}
           disabled={disabled}
           aria-label={ariaLabel || label || placeholder}
           onClick={() => {
             setQuery('');
+            if (!open) updatePosition();
             setOpen((v) => !v);
           }}
         >
@@ -89,11 +132,25 @@ export function ActionableFilterComboBox<T>({
           >
             {selected ? selected.label : placeholder}
           </span>
-          <FxIcon.CaretDown size={10} color="#6e6b7b" />
+          <FxIcon.CaretDown size={10} color="var(--alpha-text)" />
         </button>
 
-        {open && (
-          <div className="fx-combo-popup">
+        {open &&
+          popPos &&
+          createPortal(
+            <div
+              ref={popupRef}
+              className="fx-combo-popup"
+              style={{
+                position: 'fixed',
+                top: popPos.top ?? 'auto',
+                bottom: popPos.bottom ?? 'auto',
+                left: popPos.left,
+                right: 'auto',
+                width: popPos.width,
+                zIndex: 210,
+              }}
+            >
             <div className="mfx-input-wrap" style={{ minHeight: 34 }}>
               <FxIcon.Search size={13} />
               <input
@@ -156,7 +213,8 @@ export function ActionableFilterComboBox<T>({
                 )}
               </>
             )}
-          </div>
+          </div>,
+          document.body
         )}
       </div>
     </div>

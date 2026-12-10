@@ -80,7 +80,7 @@ export function GraphTile({ series, period }: GraphTileProps) {
     const measure = () => {
       const rect = el.getBoundingClientRect();
       const w = Math.max(240, Math.floor(rect.width));
-      const h = Math.max(170, Math.floor(rect.height));
+      const h = Math.max(120, Math.floor(rect.height));
       setChartSize((prev) => (prev.w === w && prev.h === h ? prev : { w, h }));
     };
     measure();
@@ -236,7 +236,7 @@ export function GraphTile({ series, period }: GraphTileProps) {
                   width: 13,
                   height: 13,
                   borderRadius: '50%',
-                  background: '#0F60FF',
+                  background: 'var(--chart-actual)',
                   display: 'inline-block',
                 }}
               />
@@ -271,23 +271,27 @@ export function GraphTile({ series, period }: GraphTileProps) {
           {!series.hideExactValues && (
             <button
               type="button"
+              className="mfx-btn-subtle"
               title={effectiveViewMode === 'chart' ? 'Switch to table view' : 'Switch to chart view'}
               aria-label={`Toggle table view for ${series.title}`}
               onClick={() => setViewMode((m) => (m === 'chart' ? 'table' : 'chart'))}
               style={{
-                width: 35,
-                height: 35,
+                width: 36,
+                height: 36,
+                padding: 0,
                 borderRadius: '50%',
-                border: '1.5px solid #0F60FF',
-                background: '#ffffff',
-                boxShadow: '0 2px 6px rgba(0, 0, 0, 0.16)',
+                border: '1.5px solid var(--alpha-primary-border)',
+                background: 'var(--glass-control)',
+                WebkitBackdropFilter: 'var(--glass-blur-sm)',
+                backdropFilter: 'var(--glass-blur-sm)',
+                boxShadow: '0 4px 12px rgba(15, 35, 80, 0.12), var(--glass-highlight)',
                 display: 'inline-flex',
                 alignItems: 'center',
                 justifyContent: 'center',
                 cursor: 'pointer',
               }}
             >
-              <FxIcon.SwapArrows size={17} color="#0F60FF" />
+              <FxIcon.SwapArrows size={17} color="var(--alpha-primary-text)" />
             </button>
           )}
         </div>
@@ -299,9 +303,9 @@ export function GraphTile({ series, period }: GraphTileProps) {
           style={{
             position: 'relative',
             flex: 1,
-            minHeight: 185,
+            minHeight: 0,
             width: '100%',
-            padding: '4px 4px 0',
+            padding: '2px 4px 0',
             overflow: 'hidden',
           }}
         >
@@ -321,8 +325,8 @@ export function GraphTile({ series, period }: GraphTileProps) {
           >
             <defs>
               <linearGradient id={gradId} x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stopColor="#0F60FF" stopOpacity="0.28" />
-                <stop offset="100%" stopColor="#0F60FF" stopOpacity="0.01" />
+                <stop offset="0%" stopColor="var(--chart-actual)" stopOpacity="0.30" />
+                <stop offset="100%" stopColor="var(--chart-actual)" stopOpacity="0.01" />
               </linearGradient>
               <clipPath id={clipId}>
                 <rect x={padL - 4} y={padT - 4} width={plotW + 8} height={plotH + 8} />
@@ -338,7 +342,7 @@ export function GraphTile({ series, period }: GraphTileProps) {
                     y1={y}
                     x2={W - padR}
                     y2={y}
-                    stroke="#d9dbe3"
+                    stroke="var(--chart-grid)"
                     strokeDasharray="3 3"
                     strokeWidth="1"
                   />
@@ -348,7 +352,7 @@ export function GraphTile({ series, period }: GraphTileProps) {
                       y={y + 4}
                       textAnchor="end"
                       fontSize="10"
-                      fill="#6e6b7b"
+                      fill="var(--chart-label)"
                     >
                       {formatYTick(val, series.format)}
                     </text>
@@ -357,13 +361,13 @@ export function GraphTile({ series, period }: GraphTileProps) {
               );
             })}
 
-            <line x1={padL} y1={padT} x2={padL} y2={padT + plotH} stroke="#c8cbd5" strokeWidth="1" />
+            <line x1={padL} y1={padT} x2={padL} y2={padT + plotH} stroke="var(--chart-axis)" strokeWidth="1" />
             <line
               x1={padL}
               y1={padT + plotH}
               x2={W - padR}
               y2={padT + plotH}
-              stroke="#c8cbd5"
+              stroke="var(--chart-axis)"
               strokeWidth="1"
             />
 
@@ -372,14 +376,14 @@ export function GraphTile({ series, period }: GraphTileProps) {
               y={padT + plotH / 2}
               textAnchor="middle"
               fontSize="11"
-              fill="#6e6b7b"
+              fill="var(--chart-label)"
               transform={`rotate(-90, 14, ${padT + plotH / 2})`}
             >
               {series.yAxisLabel}
             </text>
 
             {xAxisTicks.map((t, i) => (
-              <text key={i} x={t.x} y={H - 8} textAnchor="middle" fontSize="10" fill="#6e6b7b">
+              <text key={i} x={t.x} y={H - 8} textAnchor="middle" fontSize="10" fill="var(--chart-label)">
                 {t.label}
               </text>
             ))}
@@ -421,8 +425,8 @@ export function GraphTile({ series, period }: GraphTileProps) {
                       cx={seg[0].x}
                       cy={seg[0].y}
                       r="4"
-                      fill="#0F60FF"
-                      stroke="#ffffff"
+                      fill="var(--chart-actual)"
+                      stroke="var(--chart-dot-stroke)"
                       strokeWidth="1.5"
                     />
                   );
@@ -432,7 +436,7 @@ export function GraphTile({ series, period }: GraphTileProps) {
                   <g key={`act-${i}`}>
                     {fillPath && <path d={fillPath} fill={`url(#${gradId})`} />}
                     {strokePath && (
-                      <path d={strokePath} fill="none" stroke="#0F60FF" strokeWidth="2.2" />
+                      <path d={strokePath} fill="none" stroke="var(--chart-actual)" strokeWidth="2.2" />
                     )}
                   </g>
                 );
@@ -445,7 +449,7 @@ export function GraphTile({ series, period }: GraphTileProps) {
                     y1={padT}
                     x2={hoverX}
                     y2={padT + plotH}
-                    stroke="#8e94a5"
+                    stroke="var(--chart-guide)"
                     strokeDasharray="3 3"
                     strokeWidth="1"
                   />
@@ -455,7 +459,7 @@ export function GraphTile({ series, period }: GraphTileProps) {
                       cy={yScale(hoveredPoint.target2)}
                       r="3.5"
                       fill="#FF298D"
-                      stroke="#ffffff"
+                      stroke="var(--chart-dot-stroke)"
                       strokeWidth="1.5"
                     />
                   )}
@@ -465,7 +469,7 @@ export function GraphTile({ series, period }: GraphTileProps) {
                       cy={yScale(hoveredPoint.target1)}
                       r="3.5"
                       fill="#FFBD29"
-                      stroke="#ffffff"
+                      stroke="var(--chart-dot-stroke)"
                       strokeWidth="1.5"
                     />
                   )}
@@ -474,8 +478,8 @@ export function GraphTile({ series, period }: GraphTileProps) {
                       cx={hoverX}
                       cy={yScale(hoveredPoint.actual)}
                       r="4.5"
-                      fill="#0F60FF"
-                      stroke="#ffffff"
+                      fill="var(--chart-actual)"
+                      stroke="var(--chart-dot-stroke)"
                       strokeWidth="1.8"
                     />
                   )}
@@ -493,11 +497,13 @@ export function GraphTile({ series, period }: GraphTileProps) {
                 left: tooltipOnLeft ? undefined : Math.min(W - 156, Math.max(padL + 6, hoverX + 10)),
                 right: tooltipOnLeft ? Math.max(padR + 6, W - hoverX + 10) : undefined,
                 pointerEvents: 'none',
-                background: 'rgba(255, 255, 255, 0.96)',
-                border: '1px solid #d9dbe3',
-                borderRadius: 6,
-                boxShadow: '0 4px 12px rgba(24, 34, 62, 0.12)',
-                padding: '6px 9px',
+                background: 'var(--chart-tooltip-bg)',
+                WebkitBackdropFilter: 'var(--glass-blur-sm)',
+                backdropFilter: 'var(--glass-blur-sm)',
+                border: '1px solid var(--chart-tooltip-border)',
+                borderRadius: 10,
+                boxShadow: 'var(--shadow-popover), var(--glass-highlight)',
+                padding: '7px 10px',
                 fontSize: 11.5,
                 lineHeight: 1.45,
                 color: 'var(--alpha-text-dark)',
@@ -512,7 +518,7 @@ export function GraphTile({ series, period }: GraphTileProps) {
                 ) : (
                   <>
                     <div style={{ display: 'flex', justifyContent: 'space-between', gap: 10 }}>
-                      <span style={{ color: '#c48a00' }}>Target 1</span>
+                      <span style={{ color: 'var(--chart-t1-text)' }}>Target 1</span>
                       <span>
                         {hoveredPoint.target1 && hoveredPoint.target1 > 0
                           ? `${((hoveredPoint.actual / hoveredPoint.target1) * 100).toFixed(1)}%`
@@ -520,7 +526,7 @@ export function GraphTile({ series, period }: GraphTileProps) {
                       </span>
                     </div>
                     <div style={{ display: 'flex', justifyContent: 'space-between', gap: 10 }}>
-                      <span style={{ color: '#d41b72' }}>Target 2</span>
+                      <span style={{ color: 'var(--chart-t2-text)' }}>Target 2</span>
                       <span>
                         {hoveredPoint.target2 && hoveredPoint.target2 > 0
                           ? `${((hoveredPoint.actual / hoveredPoint.target2) * 100).toFixed(1)}%`
@@ -532,15 +538,15 @@ export function GraphTile({ series, period }: GraphTileProps) {
               ) : (
                 <>
                   <div style={{ display: 'flex', justifyContent: 'space-between', gap: 10 }}>
-                    <span style={{ color: '#0F60FF' }}>Actual</span>
+                    <span style={{ color: 'var(--chart-actual-text)' }}>Actual</span>
                     <strong>{fmtVal(hoveredPoint.actual)}</strong>
                   </div>
                   <div style={{ display: 'flex', justifyContent: 'space-between', gap: 10 }}>
-                    <span style={{ color: '#c48a00' }}>Target 1</span>
+                    <span style={{ color: 'var(--chart-t1-text)' }}>Target 1</span>
                     <span>{fmtVal(hoveredPoint.target1)}</span>
                   </div>
                   <div style={{ display: 'flex', justifyContent: 'space-between', gap: 10 }}>
-                    <span style={{ color: '#d41b72' }}>Target 2</span>
+                    <span style={{ color: 'var(--chart-t2-text)' }}>Target 2</span>
                     <span>{fmtVal(hoveredPoint.target2)}</span>
                   </div>
                 </>

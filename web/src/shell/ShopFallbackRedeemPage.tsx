@@ -52,7 +52,7 @@ export function ShopFallbackRedeemPage() {
       >
         <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
           <img src="/images/alpha logo.png" alt="Alpha" style={{ width: 38 }} />
-          <span style={{ fontSize: 20, fontWeight: 600, color: '#5e5873' }}>Shop Computer Access</span>
+          <span style={{ fontSize: 20, fontWeight: 600, color: 'var(--alpha-heading)' }}>Shop Computer Access</span>
         </div>
 
         <div
@@ -61,14 +61,24 @@ export function ShopFallbackRedeemPage() {
             borderRadius: 6,
             fontSize: 14,
             lineHeight: 1.5,
-            background: status === 'error' ? '#FEF2F2' : status === 'success' ? '#E8F7EE' : '#F8FAFC',
+            background:
+              status === 'error'
+                ? 'var(--alpha-danger-bg)'
+                : status === 'success'
+                  ? 'var(--alpha-success-bg)'
+                  : 'var(--alpha-surface-subtle)',
             border:
               status === 'error'
-                ? '1px solid #FECACA'
+                ? '1px solid var(--alpha-danger-border)'
                 : status === 'success'
-                  ? '1px solid #BCE5CC'
-                  : '1px solid #E2E8F0',
-            color: status === 'error' ? '#B91C1C' : status === 'success' ? '#1B7A43' : '#475569',
+                  ? '1px solid var(--alpha-success-border)'
+                  : '1px solid var(--alpha-border-light)',
+            color:
+              status === 'error'
+                ? 'var(--alpha-danger-dark)'
+                : status === 'success'
+                  ? 'var(--alpha-success-text)'
+                  : 'var(--alpha-text)',
           }}
         >
           {message}
@@ -79,7 +89,7 @@ export function ShopFallbackRedeemPage() {
             type="button"
             onClick={() => navigate('/', { replace: true })}
             style={{
-              background: '#0F60FF',
+              background: 'var(--alpha-primary)',
               color: '#ffffff',
               border: 'none',
               borderRadius: 5,
