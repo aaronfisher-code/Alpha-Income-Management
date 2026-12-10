@@ -46,7 +46,7 @@ async function openInvoiceReviewPdf(page: Page, isMobile = false) {
     await page.getByLabel('Open navigation menu').click();
   }
   await page.getByTestId('nav-invoiceTrackingButton').click();
-  await expect(page.getByText('Current Invoices')).toBeVisible();
+  await expect(page.getByPlaceholder('Search invoices...')).toBeVisible();
   await page.getByRole('button', { name: /AI scan/i }).click();
   await expect(page.getByText('Document review queue')).toBeVisible();
 
