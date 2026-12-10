@@ -288,7 +288,7 @@ test('mobile dark mode maintains readable cards, ledgers, and popovers', async (
     ['nav-eodDataEntryButton', 'End of Day Values:'],
     ['nav-accountPaymentsButton', 'Payments List:'],
     ['nav-rosterButton', 'NOW SHOWING THE WEEK OF:'],
-    ['nav-invoiceTrackingButton', 'Current Invoices'],
+    ['nav-invoiceTrackingButton', 'Invoice Total:'],
     ['nav-basCheckerButton', 'Income Check'],
     ['nav-budgetExpensesButton', 'Daily expenses Calculator'],
     ['nav-monthlySummaryButton', 'Duration of day (0-1)'],

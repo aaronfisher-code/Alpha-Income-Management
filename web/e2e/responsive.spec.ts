@@ -252,9 +252,14 @@ test('mobile viewport (390x844) delivers readable layouts, touch editing, and ze
   await expect(page.getByText('Edit store')).toBeVisible();
   await page.getByLabel('Close').click();
 
-  // 7. Invoice Tracking: compact rows show Actual + Variance only (Imported shown inside drawer) + docked action bar does NOT overlap Invoice Total
+  // 7. Invoice Tracking: hides redundant Current Invoices/Credits titles on mobile, compact rows + docked action bar
   await openMobileNavAndGo(page, 'nav-invoiceTrackingButton');
-  await expect(page.getByText('Current Invoices')).toBeVisible();
+  await expect(page.getByPlaceholder('Search invoices...')).toBeVisible();
+  await expect(page.getByText('Current Invoices')).toHaveCount(0);
+  await page.getByRole('button', { name: 'CREDITS', exact: true }).click();
+  await expect(page.getByPlaceholder('Search credits...')).toBeVisible();
+  await expect(page.getByText('Current Credits')).toHaveCount(0);
+  await page.getByRole('button', { name: 'INVOICES', exact: true }).click();
   const invCheck = await page.evaluate(() => {
     const totalEl = Array.from(document.querySelectorAll('div')).find((d) =>
       d.textContent?.trim().startsWith('Invoice Total:')

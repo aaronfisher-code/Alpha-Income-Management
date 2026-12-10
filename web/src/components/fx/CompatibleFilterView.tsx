@@ -4,6 +4,7 @@ import { FxIcon } from './Icons';
 interface CompatibleFilterViewProps {
   title: string;
   subtitle?: string;
+  hideTitle?: boolean;
   filterText: string;
   onFilterTextChange: (value: string) => void;
   placeholder?: string;
@@ -17,6 +18,7 @@ interface CompatibleFilterViewProps {
 export function CompatibleFilterView({
   title,
   subtitle,
+  hideTitle = false,
   filterText,
   onFilterTextChange,
   placeholder = 'Search...',
@@ -27,10 +29,12 @@ export function CompatibleFilterView({
   return (
     <div className="fx-filter-view">
       <div className="fx-filter-view-header">
-        <div>
-          <h2 className="fx-table-header">{title}</h2>
-          {subtitle && <p className="fx-table-subheader">{subtitle}</p>}
-        </div>
+        {!hideTitle && (
+          <div>
+            <h2 className="fx-table-header">{title}</h2>
+            {subtitle && <p className="fx-table-subheader">{subtitle}</p>}
+          </div>
+        )}
         <div className="fx-filter-view-controls">
           {extraRight}
           <div className="fx-filter-search">

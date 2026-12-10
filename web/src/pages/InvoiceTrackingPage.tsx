@@ -598,6 +598,7 @@ export function InvoiceTrackingPage() {
           <>
             <CompatibleFilterView
               title="Current Invoices"
+              hideTitle={isMobile}
               filterText={invoiceSearch}
               onFilterTextChange={setInvoiceSearch}
               placeholder="Search invoices..."
@@ -740,6 +741,7 @@ export function InvoiceTrackingPage() {
           <>
             <CompatibleFilterView
               title="Current Credits"
+              hideTitle={isMobile}
               filterText={creditSearch}
               onFilterTextChange={setCreditSearch}
               placeholder="Search credits..."
