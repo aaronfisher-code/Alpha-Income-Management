@@ -1,0 +1,35 @@
+{
+	auto_https off
+	admin off
+}
+
+# Remote / Public endpoint (Passkey-only; never requests a client certificate)
+https://app.alpha.test:8443, https://app.localhost:8443, https://localhost:8443 {
+	tls /certs/server.crt /certs/server.key
+
+	reverse_proxy alpha-web:3000 {
+		header_up -X-Alpha-Proxy-Secret
+		header_up -X-Alpha-Shop-Device
+		header_up X-Alpha-Mtls-Verified "false"
+		header_up X-Forwarded-Proto "https"
+	}
+}
+
+# Authorized Shop Computer endpoint (mTLS required; unlocks password login)
+https://shop.alpha.test:8444, https://shop.localhost:8444 {
+	tls /certs/server.crt /certs/server.key {
+		client_auth {
+			mode require_and_verify
+			trust_pool file {
+				pem_file /certs/shop-ca.crt
+			}
+		}
+	}
+
+	reverse_proxy alpha-web:3000 {
+		header_up X-Alpha-Proxy-Secret {$ALPHA_MTLS_SHARED_SECRET}
+		header_up X-Alpha-Mtls-Verified "true"
+		header_up X-Alpha-Shop-Device {http.request.tls.client.subject}
+		header_up X-Forwarded-Proto "https"
+	}
+}

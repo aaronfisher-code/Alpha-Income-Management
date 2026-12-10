@@ -1,0 +1,17 @@
+FROM node:24-alpine AS builder
+WORKDIR /app/web
+COPY web/package.json web/package-lock.json ./
+RUN npm ci
+COPY web/ ./
+RUN npm run build
+
+FROM node:24-alpine
+WORKDIR /app/web
+ENV NODE_ENV=production
+ENV HOST=0.0.0.0
+ENV PORT=3000
+COPY --from=builder /app/web/package.json ./
+COPY --from=builder /app/web/server ./server
+COPY --from=builder /app/web/dist ./dist
+EXPOSE 3000
+CMD ["node", "server/index.mjs"]

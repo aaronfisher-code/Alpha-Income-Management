@@ -1,0 +1,1534 @@
+/* ========================================================================
+   Alpha Income Management — JavaFX / MaterialFX / GemsFX / ControlsFX Parity
+   ======================================================================== */
+
+/* Shell Layout (MainMenu.fxml + MainMenu.css) */
+.fx-shell {
+  position: relative;
+  width: 100vw;
+  height: 100vh;
+  overflow: hidden;
+  background: var(--alpha-canvas);
+}
+
+.fx-topbar {
+  position: fixed;
+  top: 0;
+  left: var(--sidebar-collapsed-w);
+  right: 0;
+  height: var(--topbar-h);
+  background: var(--alpha-surface);
+  box-shadow: var(--shadow-topbar);
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  padding: 0 20px 0 15px;
+  gap: 10px;
+  z-index: 40;
+}
+
+.fx-mobile-menu-btn {
+  display: none;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 38px;
+  border: 1px solid var(--alpha-border);
+  border-radius: 6px;
+  background: #fff;
+  color: var(--alpha-heading);
+  cursor: pointer;
+  margin-right: auto;
+}
+
+.fx-store-combo {
+  min-width: 285px;
+  width: 293px;
+  height: 40px;
+}
+
+.fx-user-pill {
+  display: inline-flex;
+  align-items: center;
+  min-height: 40px;
+  background: var(--alpha-control-fill);
+  border-radius: 3px;
+  padding: 4px 10px;
+  gap: 6px;
+  position: relative;
+}
+
+.fx-profile-avatar {
+  width: 25px;
+  height: 25px;
+  min-width: 25px;
+  min-height: 25px;
+  border-radius: 25px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 500;
+  font-size: 16px;
+  line-height: 1;
+  user-select: none;
+}
+
+.fx-user-name {
+  font-size: 14px;
+  color: var(--alpha-text);
+  white-space: nowrap;
+}
+
+.fx-user-caret-btn {
+  background: transparent;
+  border: none;
+  padding: 6px 8px;
+  margin-left: 4px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--alpha-text);
+}
+
+.fx-sidebar {
+  position: fixed;
+  top: 0;
+  left: 0;
+  bottom: 0;
+  width: var(--sidebar-collapsed-w);
+  background: var(--alpha-sidebar-bg);
+  box-shadow: 2px 0 5px rgba(0, 0, 0, 0.2);
+  display: flex;
+  flex-direction: column;
+  z-index: 60;
+  transition: width 200ms cubic-bezier(0.4, 0, 0.2, 1);
+  overflow: hidden;
+}
+
+.fx-sidebar.expanded {
+  width: var(--sidebar-expanded-w);
+}
+
+.fx-sidebar-logo {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 15px 20px 22px;
+  min-height: 64px;
+  user-select: none;
+  text-decoration: none;
+}
+
+.fx-sidebar-logo img {
+  width: 35px;
+  height: auto;
+  flex-shrink: 0;
+}
+
+.fx-sidebar-logo-text {
+  font-weight: 600;
+  font-size: 27px;
+  color: var(--alpha-brand-cyan);
+  white-space: nowrap;
+  opacity: 0;
+  transition: opacity 150ms ease;
+}
+
+.fx-sidebar.expanded .fx-sidebar-logo-text {
+  opacity: 1;
+}
+
+.fx-sidebar-nav {
+  flex: 1;
+  overflow-y: auto;
+  overflow-x: hidden;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding-bottom: 16px;
+}
+
+.fx-sidebar-btn {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+  margin: 0 15px;
+  padding: 9px 10px 9px 15px;
+  min-height: 40px;
+  border: none;
+  border-radius: 5px;
+  background: var(--alpha-sidebar-bg);
+  color: var(--alpha-sidebar-text);
+  font-weight: 500;
+  font-size: 15px;
+  cursor: pointer;
+  white-space: nowrap;
+  overflow: hidden;
+  text-align: left;
+  transition: padding-left 150ms ease, background-color 150ms ease, box-shadow 150ms ease;
+}
+
+.fx-sidebar-btn:hover:not(:disabled) {
+  padding-left: 20px;
+}
+
+.fx-sidebar-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.fx-sidebar-btn svg {
+  width: 22px;
+  height: 22px;
+  flex-shrink: 0;
+  fill: currentColor;
+}
+
+.fx-sidebar-btn-label {
+  opacity: 0;
+  transition: opacity 120ms ease;
+}
+
+.fx-sidebar.expanded .fx-sidebar-btn-label {
+  opacity: 1;
+}
+
+.fx-sidebar-btn.active {
+  background: var(--alpha-sidebar-active-collapsed);
+  color: #ffffff;
+}
+
+.fx-sidebar.expanded .fx-sidebar-btn.active {
+  background: var(--alpha-primary);
+  box-shadow: var(--shadow-sidebar-glow);
+}
+
+.fx-content-darken {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.25);
+  z-index: 50;
+}
+
+.fx-content-pane {
+  position: fixed;
+  top: var(--topbar-h);
+  left: var(--sidebar-collapsed-w);
+  right: 0;
+  bottom: 0;
+  background: var(--alpha-canvas);
+  overflow: auto;
+  display: flex;
+  flex-direction: column;
+}
+
+/* Page wrapper matching BorderPane StackPane.margin 20px */
+.fx-page {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  padding: 18px 20px 20px 20px;
+  gap: 14px;
+  min-height: 0;
+  position: relative;
+}
+
+.fx-page.scrollable {
+  overflow-y: auto;
+}
+
+.fx-page.scrollable > .fx-card,
+.fx-page.scrollable > .fx-filter-bar {
+  flex-shrink: 0;
+}
+
+/* Top bar card inside DateSelectController / Roster pages */
+.fx-filter-bar {
+  background: var(--alpha-header-bar);
+  border-radius: 6px;
+  box-shadow: var(--shadow-card);
+  padding: 10px 18px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  min-height: 58px;
+  flex-shrink: 0;
+}
+
+.fx-filter-bar-left {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.fx-filter-bar-right {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.fx-month-label {
+  font-weight: 600;
+  font-size: 13px;
+  letter-spacing: 0.02em;
+  color: var(--alpha-text);
+  text-transform: uppercase;
+}
+
+/* White rounded card (.tile / BorderPane white container) */
+.fx-card {
+  background: var(--alpha-surface);
+  border-radius: 6px;
+  box-shadow: var(--shadow-card);
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.fx-tile {
+  background: var(--alpha-surface);
+  border-radius: 10px;
+  box-shadow: var(--shadow-card);
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+}
+
+/* Section headers matching application.css */
+.fx-table-header {
+  font-weight: 600;
+  font-size: 18px;
+  color: var(--alpha-text);
+  margin: 0;
+}
+
+.fx-table-subheader {
+  font-weight: 400;
+  font-size: 13px;
+  color: var(--alpha-text);
+  margin: 2px 0 0 0;
+}
+
+/* Tab bar (TargetGraphs, AccountEdit, InvoiceEntry) */
+.fx-tab-bar {
+  display: grid;
+  background: var(--alpha-surface);
+  border-radius: 5px;
+  box-shadow: var(--shadow-card);
+  min-height: 50px;
+  overflow: hidden;
+  flex-shrink: 0;
+}
+
+.fx-tab-item {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  font-weight: 500;
+  font-size: 14px;
+  color: var(--alpha-text);
+  padding: 12px 16px;
+}
+
+.fx-tab-item.active {
+  color: var(--alpha-primary);
+  font-weight: 600;
+}
+
+.fx-tab-item::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 5px;
+  background: transparent;
+}
+
+.fx-tab-item.active::after {
+  background: var(--alpha-primary);
+}
+
+/* Buttons matching MaterialFX & JavaFX styles */
+.mfx-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 36px;
+  padding: 0 16px;
+  border-radius: 5px;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  border: 1px solid transparent;
+  transition: background-color 120ms ease, box-shadow 120ms ease, border-color 120ms ease;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.mfx-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.mfx-btn-primary {
+  background: var(--alpha-primary);
+  color: #ffffff;
+  box-shadow: 0 2px 6px rgba(15, 96, 255, 0.25);
+}
+
+.mfx-btn-primary:hover:not(:disabled) {
+  background: var(--alpha-primary-hover);
+}
+
+.mfx-btn-outline {
+  background: #ffffff;
+  color: var(--alpha-text);
+  border-color: var(--alpha-text);
+}
+
+.mfx-btn-outline:hover:not(:disabled) {
+  background: #f5f6fa;
+}
+
+.mfx-btn-outline-primary {
+  background: #ffffff;
+  color: var(--alpha-primary);
+  border-color: var(--alpha-primary);
+}
+
+.mfx-btn-outline-primary:hover:not(:disabled) {
+  background: var(--alpha-primary-tint);
+}
+
+.mfx-btn-danger {
+  background: var(--alpha-danger);
+  color: #ffffff;
+}
+
+.mfx-btn-danger:hover:not(:disabled) {
+  background: #e13257;
+}
+
+.mfx-btn-danger-outline {
+  background: #fff5f6;
+  color: var(--alpha-danger-dark);
+  border-color: #f3c2c8;
+}
+
+.mfx-btn-danger-outline:hover:not(:disabled) {
+  background: #ffe3e7;
+}
+
+.mfx-btn-subtle {
+  background: transparent;
+  color: var(--alpha-text);
+  border: none;
+  padding: 4px 8px;
+  height: auto;
+}
+
+.mfx-btn-subtle:hover:not(:disabled) {
+  background: rgba(0, 0, 0, 0.06);
+}
+
+.mfx-btn-today {
+  background: #e1e1e1;
+  color: var(--alpha-text-dark);
+  font-weight: 600;
+  font-size: 12px;
+  height: 32px;
+  padding: 0 12px;
+}
+
+.mfx-btn-today:hover:not(:disabled) {
+  background: #d2d2d2;
+}
+
+/* Xero export button matching FXML */
+.fx-xero-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 38px;
+  padding: 0 14px;
+  background: var(--alpha-header-bar);
+  border: 1px solid var(--alpha-text);
+  border-radius: 5px;
+  color: var(--alpha-text);
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.fx-xero-btn:hover:not(:disabled) {
+  background: #e8e7ef;
+}
+
+.fx-xero-btn img {
+  height: 22px;
+  width: auto;
+}
+
+/* MaterialFX TextField with optional floating label & leading/trailing icons */
+.mfx-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  width: 100%;
+  min-width: 0;
+}
+
+.mfx-field-label {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--alpha-text);
+  transition: color 120ms ease;
+}
+
+.mfx-field:focus-within .mfx-field-label {
+  color: var(--alpha-primary);
+}
+
+.mfx-input-wrap {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  min-width: 0;
+  background: #ffffff;
+  border: 1px solid var(--alpha-border);
+  border-radius: 5px;
+  min-height: 38px;
+  padding: 0 10px;
+  gap: 6px;
+  transition: border-color 120ms ease, background-color 120ms ease;
+}
+
+.mfx-input-wrap:focus-within {
+  border-color: var(--alpha-primary);
+}
+
+.mfx-input-wrap.invalid {
+  background: #e53935;
+  border-color: #e53935;
+}
+
+.mfx-input-wrap.invalid input,
+.mfx-input-wrap.invalid .mfx-input-addon {
+  color: #ffffff;
+}
+
+.mfx-input-wrap.disabled {
+  background: var(--alpha-disabled-cell);
+  border-color: #e7e7e7;
+}
+
+.mfx-input-wrap input,
+.mfx-input-wrap select,
+.mfx-input-wrap textarea {
+  flex: 1 1 0%;
+  width: 0;
+  min-width: 0;
+  border: none;
+  outline: none;
+  background: transparent;
+  font-size: 13px;
+  color: var(--alpha-text-dark);
+  padding: 7px 0;
+}
+
+.mfx-input-addon {
+  color: var(--alpha-text);
+  font-size: 13px;
+  font-weight: 500;
+  user-select: none;
+  flex-shrink: 0;
+}
+
+.mfx-field-error {
+  font-size: 11px;
+  color: #d32f2f;
+}
+
+/* MaterialFX Toggle Switch */
+.mfx-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  cursor: pointer;
+  user-select: none;
+  font-size: 13px;
+  color: var(--alpha-text-dark);
+}
+
+.mfx-toggle-track {
+  width: 38px;
+  height: 18px;
+  border-radius: 999px;
+  background: #c7c7cf;
+  position: relative;
+  transition: background-color 150ms ease;
+}
+
+.mfx-toggle-track.on {
+  background: rgba(15, 96, 255, 0.45);
+}
+
+.mfx-toggle-thumb {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: #ffffff;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.35);
+  position: absolute;
+  top: -2px;
+  left: -2px;
+  transition: transform 150ms ease, background-color 150ms ease;
+}
+
+.mfx-toggle-track.on .mfx-toggle-thumb {
+  transform: translateX(20px);
+  background: var(--alpha-primary);
+}
+
+/* MaterialFX Checkbox */
+.mfx-checkbox {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+  font-size: 13px;
+  color: var(--alpha-text-dark);
+  user-select: none;
+}
+
+.mfx-checkbox input[type="checkbox"] {
+  appearance: none;
+  width: 18px;
+  height: 18px;
+  border: 2px solid #6e6b7b;
+  border-radius: 3px;
+  background: #ffffff;
+  cursor: pointer;
+  position: relative;
+  margin: 0;
+  flex-shrink: 0;
+}
+
+.mfx-checkbox input[type="checkbox"]:checked {
+  background: var(--alpha-primary);
+  border-color: var(--alpha-primary);
+}
+
+.mfx-checkbox input[type="checkbox"]:checked::after {
+  content: '';
+  position: absolute;
+  left: 5px;
+  top: 1px;
+  width: 4px;
+  height: 9px;
+  border: solid #ffffff;
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+}
+
+/* MaterialFX Progress Bar & Spinner */
+.mfx-progress-bar {
+  width: 100%;
+  height: 4px;
+  background: #ffffff;
+  border-radius: 2px;
+  overflow: hidden;
+  position: relative;
+}
+
+.mfx-progress-bar::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: -40%;
+  width: 40%;
+  height: 100%;
+  background: var(--alpha-primary);
+  animation: mfx-indeterminate 1.2s ease-in-out infinite;
+}
+
+@keyframes mfx-indeterminate {
+  0% { left: -40%; width: 35%; }
+  50% { left: 30%; width: 55%; }
+  100% { left: 105%; width: 35%; }
+}
+
+.mfx-spinner {
+  width: 18px;
+  height: 18px;
+  border: 2.5px solid #e2e6f0;
+  border-top-color: var(--alpha-primary);
+  border-radius: 50%;
+  animation: mfx-spin 0.75s linear infinite;
+  display: inline-block;
+  flex-shrink: 0;
+}
+
+@keyframes mfx-spin {
+  to { transform: rotate(360deg); }
+}
+
+/* Tables matching JavaFX TableView + MFXTableView in application.css */
+.fx-table-wrap {
+  flex: 1;
+  overflow: auto;
+  border: 1px solid var(--alpha-header-bar);
+  background: #ffffff;
+}
+
+.fx-table-wrap.flush {
+  border-left: none;
+  border-right: none;
+  border-bottom: none;
+}
+
+.fx-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+  color: var(--alpha-text-dark);
+}
+
+.fx-table thead th {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: var(--alpha-header-bar);
+  color: var(--alpha-text);
+  font-weight: 600;
+  font-size: 11.5px;
+  text-align: center;
+  padding: 9px 8px;
+  border-bottom: 1px solid var(--alpha-border-light);
+  white-space: pre-line;
+  user-select: none;
+}
+
+.fx-table thead th.sortable {
+  cursor: pointer;
+}
+
+.fx-table tbody tr {
+  border-bottom: 1px solid var(--alpha-border-light);
+  background: #ffffff;
+  transition: background-color 80ms ease;
+}
+
+.fx-table tbody tr:nth-child(even) {
+  background: #f9f9f9;
+}
+
+.fx-table tbody tr:hover {
+  background: #f2f2f2;
+}
+
+.fx-table tbody tr.closed-day {
+  background: #d3d3d3;
+}
+
+.fx-table tbody tr.closed-day:hover {
+  background: #c9c9c9;
+}
+
+.fx-table tbody tr.inactive-user {
+  color: #808080;
+  text-decoration: line-through;
+}
+
+.fx-table tbody td {
+  padding: 4px 12px;
+  text-align: left;
+  vertical-align: middle;
+}
+
+.fx-table tbody td.left {
+  text-align: left;
+}
+
+.fx-table tbody td.center,
+.fx-table.fx-table-center tbody td,
+.fx-table.fx-table-center tfoot td {
+  text-align: center;
+}
+
+/* Desktop TableUtils.resizeTableColumns(table, extendedCol) parity:
+   every non-fill column stays at its exact min non-wrapping width;
+   one designated .fx-col-fill column absorbs all remaining width. */
+.fx-table.fx-table-fill {
+  width: 100%;
+  table-layout: auto;
+}
+
+.fx-table.fx-table-fill thead th:not(.fx-col-fill),
+.fx-table.fx-table-fill tbody td:not(.fx-col-fill) {
+  width: 1px;
+  white-space: nowrap;
+  padding-left: 12px;
+  padding-right: 12px;
+}
+
+.fx-table.fx-table-fill thead th:not(.fx-col-fill) {
+  white-space: pre;
+}
+
+.fx-table.fx-table-fill thead th.fx-col-fill,
+.fx-table.fx-table-fill tbody td.fx-col-fill {
+  width: 100%;
+  min-width: 140px;
+}
+
+.fx-table.fx-table-fill tbody tr {
+  height: 26px;
+}
+
+.fx-table.fx-table-mfx thead th {
+  text-align: left;
+}
+
+.fx-table tbody td.negative {
+  color: #d32f2f;
+  font-weight: 500;
+}
+
+.fx-table tbody td.variance-alert {
+  background: #e53935;
+  color: #ffffff;
+  font-weight: 600;
+}
+
+.fx-table-empty {
+  padding: 40px 16px;
+  text-align: center;
+  color: var(--alpha-text);
+  font-size: 13px;
+}
+
+/* Floating Action Button (JFoenix JFXNodesList / JFXButton .animated-option-button) */
+.fx-fab {
+  position: fixed;
+  right: 42px;
+  bottom: 36px;
+  width: 50px;
+  height: 50px;
+  border-radius: 50%;
+  border: none;
+  background: var(--alpha-primary);
+  color: #ffffff;
+  box-shadow: var(--shadow-fab);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  z-index: 30;
+  transition: transform 120ms ease, background-color 120ms ease;
+}
+
+.fx-fab:hover {
+  background: var(--alpha-primary-hover);
+  transform: scale(1.06);
+}
+
+/* Invoice Tracking bottom-right pill action bar */
+.fx-invoice-action-bar {
+  position: fixed;
+  right: 42px;
+  bottom: 36px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  z-index: 30;
+}
+
+.fx-pill-ai {
+  height: 44px;
+  padding: 0 20px;
+  border-radius: 24px;
+  border: none;
+  background: var(--alpha-purple);
+  color: #ffffff;
+  font-size: 14px;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+  box-shadow: 0 4px 12px rgba(91, 63, 209, 0.35);
+}
+
+.fx-pill-ai:hover:not(:disabled) {
+  background: var(--alpha-purple-hover);
+}
+
+.fx-pill-manual {
+  height: 44px;
+  padding: 0 20px;
+  border-radius: 24px;
+  border: none;
+  background: var(--alpha-primary);
+  color: #ffffff;
+  font-size: 14px;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+  box-shadow: var(--shadow-fab);
+}
+
+.fx-pill-manual:hover:not(:disabled) {
+  background: var(--alpha-primary-hover);
+}
+
+/* Slide-over Drawer (425px right popover across EOD, AccountPayments, Roster, Leave, Accounts, Invoices) */
+.fx-drawer-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.25);
+  z-index: 70;
+}
+
+.fx-drawer {
+  position: fixed;
+  top: var(--topbar-h);
+  right: 0;
+  bottom: 0;
+  width: 425px;
+  max-width: 100vw;
+  background: #ffffff;
+  box-shadow: -4px 0 18px rgba(0, 0, 0, 0.16);
+  z-index: 75;
+  display: flex;
+  flex-direction: column;
+  animation: fx-drawer-in 180ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+@keyframes fx-drawer-in {
+  from { transform: translateX(100%); }
+  to { transform: translateX(0); }
+}
+
+.fx-drawer-header {
+  background: var(--alpha-drawer-header);
+  padding: 16px 18px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 1px solid #ececef;
+  gap: 8px;
+}
+
+.fx-drawer-title {
+  font-weight: 500;
+  font-size: 16px;
+  color: var(--alpha-text-dark);
+  margin: 0;
+}
+
+.fx-drawer-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.fx-drawer-body {
+  flex: 1;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding: 18px 22px 24px 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.fx-drawer-body > * {
+  flex-shrink: 0;
+}
+
+/* CloseableDialogPane (GemsFX modal overlay) */
+.fx-dialog-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.38);
+  z-index: 120;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+
+.fx-dialog-box {
+  position: relative;
+  background: #ffffff;
+  border-radius: 10px;
+  box-shadow: 0 12px 36px rgba(0, 0, 0, 0.28);
+  max-width: 96vw;
+  max-height: 94vh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  min-width: 360px;
+}
+
+.fx-dialog-box.maximized {
+  width: 96vw;
+  height: 92vh;
+  min-width: 0;
+}
+
+.fx-dialog-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 18px;
+  border-bottom: 1px solid #ececef;
+  background: var(--alpha-drawer-header);
+}
+
+.fx-dialog-header h3 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--alpha-text-dark);
+}
+
+.fx-dialog-close-btn {
+  width: 24px;
+  height: 24px;
+  border-radius: 3px;
+  border: none;
+  background: rgba(100, 112, 122, 0.2);
+  color: var(--alpha-text);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.fx-dialog-close-btn.floating {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  z-index: 10;
+}
+
+.fx-dialog-close-btn:hover {
+  background: rgba(100, 112, 122, 0.35);
+}
+
+.fx-dialog-body {
+  padding: 18px 20px;
+  overflow: auto;
+  flex: 1;
+}
+
+.fx-dialog-footer {
+  padding: 12px 18px;
+  border-top: 1px solid #ececef;
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+}
+
+/* ControlsFX PopOver */
+.fx-popover {
+  position: absolute;
+  background: #ffffff;
+  border-radius: 10px;
+  box-shadow: var(--shadow-popover);
+  border: 1px solid #e6e6eb;
+  z-index: 100;
+}
+
+/* CompatibleFilterView (GemsFX FilterView parity) */
+.fx-filter-view {
+  padding: 14px 18px 10px 18px;
+  border-bottom: 1px solid #ececef;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.fx-filter-view-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+
+.fx-filter-search {
+  display: flex;
+  align-items: center;
+  border: 1px solid var(--alpha-border);
+  border-radius: 5px;
+  padding: 0 10px;
+  height: 36px;
+  min-width: 240px;
+  background: #ffffff;
+  gap: 6px;
+}
+
+.fx-filter-search:focus-within {
+  border-color: var(--alpha-primary);
+}
+
+.fx-filter-search input {
+  border: none;
+  outline: none;
+  flex: 1;
+  font-size: 13px;
+  color: var(--alpha-text-dark);
+}
+
+.fx-filter-chips {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.fx-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: var(--alpha-primary-tint);
+  color: var(--alpha-primary);
+  border-radius: 14px;
+  padding: 3px 10px;
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.fx-chip button {
+  border: none;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  padding: 0;
+  font-size: 14px;
+  line-height: 1;
+}
+
+.fx-clear-filter-link {
+  border: none;
+  background: transparent;
+  color: var(--alpha-primary);
+  text-decoration: underline;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+/* ActionableFilterComboBox popup */
+.fx-combo-root {
+  position: relative;
+  width: 100%;
+}
+
+.fx-combo-trigger {
+  width: 100%;
+  height: 40px;
+  background: #ffffff;
+  border: 1px solid var(--alpha-border);
+  border-radius: 5px;
+  padding: 0 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  cursor: pointer;
+  font-size: 13.5px;
+  color: var(--alpha-text-dark);
+  text-align: left;
+}
+
+.fx-combo-trigger.topbar-variant {
+  background: var(--alpha-control-fill);
+  border-color: var(--alpha-control-fill);
+}
+
+.fx-combo-trigger:focus,
+.fx-combo-trigger.open {
+  border-color: var(--alpha-primary);
+  outline: none;
+}
+
+.fx-combo-popup {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  right: 0;
+  min-width: 220px;
+  background: #ffffff;
+  border-radius: 6px;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.28);
+  padding: 8px;
+  z-index: 110;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.fx-combo-list {
+  max-height: 220px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.fx-combo-option {
+  padding: 8px 10px;
+  border-radius: 4px;
+  border: none;
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+  font-size: 13px;
+  color: var(--alpha-text-dark);
+}
+
+.fx-combo-option:hover {
+  background: #e5eeff;
+  color: var(--alpha-primary);
+}
+
+.fx-combo-option.selected {
+  background: #cfe0ff;
+  color: var(--alpha-primary);
+  font-weight: 600;
+}
+
+.fx-combo-divider {
+  height: 1px;
+  background: var(--alpha-border);
+  margin: 2px -8px;
+}
+
+.fx-combo-action-btn {
+  width: 100%;
+  text-align: left;
+  padding: 7px 10px;
+  border: none;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--alpha-primary);
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.fx-combo-action-btn:hover {
+  background: var(--alpha-primary-tint);
+}
+
+/* MonthYearSelectorContent (3x4 grid matching monthPicker.css) */
+.fx-month-picker-popup {
+  width: 256px;
+  padding: 14px;
+}
+
+.fx-month-picker-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 12px;
+  font-size: 16px;
+  font-weight: 500;
+  color: var(--alpha-text);
+}
+
+.fx-month-picker-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 4px;
+}
+
+.fx-month-pill {
+  height: 36px;
+  border: 1px solid #e0e0e0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--alpha-text);
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.fx-month-pill:hover {
+  background: var(--alpha-primary-tint);
+  color: var(--alpha-primary);
+}
+
+.fx-month-pill.selected {
+  background: var(--alpha-primary);
+  border-color: var(--alpha-primary);
+  color: #ffffff;
+  font-weight: 600;
+}
+
+/* MFXDatePicker calendar popover */
+.fx-cal-popover {
+  width: 274px;
+  padding: 12px;
+}
+
+.fx-cal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+
+.fx-cal-nav-btn {
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--alpha-text);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: background-color 100ms ease, color 100ms ease;
+}
+
+.fx-cal-nav-btn:hover {
+  background: #f0f3ff;
+  color: var(--alpha-primary);
+}
+
+.fx-cal-selects {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: 1;
+  justify-content: center;
+  min-width: 0;
+}
+
+.fx-cal-select {
+  height: 28px;
+  padding: 0 8px;
+  border-radius: 6px;
+  border: 1px solid #e4e5ec;
+  background: #f8f8fb;
+  color: var(--alpha-text-dark);
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+  outline: none;
+}
+
+.fx-cal-select:focus {
+  border-color: var(--alpha-primary);
+  color: var(--alpha-primary);
+}
+
+.fx-cal-weekdays {
+  display: grid;
+  grid-template-columns: repeat(7, 34px);
+  justify-content: space-between;
+  text-align: center;
+  padding-bottom: 6px;
+  margin-bottom: 4px;
+  border-bottom: 1px solid #f0eff5;
+}
+
+.fx-cal-weekday {
+  font-size: 11px;
+  font-weight: 600;
+  color: #8a8796;
+  line-height: 18px;
+}
+
+.fx-cal-grid {
+  display: grid;
+  grid-template-columns: repeat(7, 34px);
+  justify-content: space-between;
+  row-gap: 2px;
+}
+
+.fx-cal-day {
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border-radius: 8px;
+  border: 1.5px solid transparent;
+  background: transparent;
+  color: var(--alpha-text-dark);
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 400;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background-color 100ms ease, color 100ms ease, border-color 100ms ease;
+}
+
+.fx-cal-day:hover {
+  background: #eef3ff;
+  color: var(--alpha-primary);
+}
+
+.fx-cal-day.outside {
+  color: #c2c1cd;
+}
+
+.fx-cal-day.today {
+  border-color: var(--alpha-primary);
+  background: #eef4ff;
+  color: var(--alpha-primary);
+  font-weight: 600;
+}
+
+.fx-cal-day.selected {
+  border-color: var(--alpha-primary);
+  background: var(--alpha-primary);
+  color: #ffffff;
+  font-weight: 600;
+}
+
+.fx-cal-day.selected:hover {
+  background: var(--alpha-primary-dark);
+  color: #ffffff;
+}
+
+/* TimePickerContent (timePicker.css) */
+.fx-time-picker {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 10px;
+  background: #ffffff;
+}
+
+.fx-time-box {
+  width: 50px;
+  height: 54px;
+  border: 1px solid var(--alpha-border);
+  border-radius: 6px;
+  text-align: center;
+  font-size: 22px;
+  color: var(--alpha-text-dark);
+}
+
+.fx-time-colon {
+  font-size: 28px;
+  font-weight: 600;
+  color: var(--alpha-text-dark);
+}
+
+.fx-ampm-stack {
+  display: flex;
+  flex-direction: column;
+  width: 44px;
+  height: 54px;
+  border: 1px solid var(--alpha-border);
+  border-radius: 6px;
+  overflow: hidden;
+}
+
+.fx-ampm-btn {
+  flex: 1;
+  border: none;
+  background: #ffffff;
+  color: var(--alpha-text-dark);
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.fx-ampm-btn.active {
+  background: var(--alpha-primary);
+  color: #ffffff;
+  font-weight: 600;
+}
+
+/* BAS Checker & Budget bordered spreadsheet grids (BASCheckerPage.css) */
+.fx-sheet-table {
+  border-collapse: collapse;
+  width: 100%;
+  font-size: 13px;
+  color: var(--alpha-text-dark);
+}
+
+.fx-sheet-table th,
+.fx-sheet-table td {
+  border: 1px solid var(--alpha-border-grid);
+  padding: 0;
+  height: 36px;
+}
+
+.fx-sheet-table th {
+  background: var(--alpha-header-bar);
+  color: var(--alpha-text);
+  font-weight: 500;
+  padding: 6px 10px;
+  text-align: left;
+}
+
+.fx-sheet-table td.label-cell {
+  padding: 6px 10px;
+  background: #ffffff;
+  color: var(--alpha-text-dark);
+}
+
+.fx-sheet-table td.desc-cell {
+  padding: 5px 10px;
+  font-style: italic;
+  font-size: 12px;
+  color: var(--alpha-text);
+}
+
+.fx-sheet-input {
+  width: 100%;
+  height: 100%;
+  min-height: 35px;
+  border: none;
+  outline: none;
+  padding: 0 8px;
+  font-size: 13px;
+  background: #ffffff;
+  color: var(--alpha-text-dark);
+}
+
+.fx-sheet-input:focus {
+  box-shadow: inset 0 0 0 2px var(--alpha-primary);
+}
+
+.fx-sheet-input.disabled {
+  background: var(--alpha-disabled-cell);
+  color: var(--alpha-text-dark);
+}
+
+.fx-sheet-input.alt {
+  background: var(--alpha-alt-cell);
+}
+
+.fx-sheet-input.yellow {
+  background: #ffff00;
+  font-weight: 600;
+}

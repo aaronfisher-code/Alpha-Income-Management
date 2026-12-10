@@ -1,0 +1,614 @@
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { useAuth } from '../shell/AuthContext';
+import { eodApi, leaveApi, rosterApi, tillReportApi, zDataApi } from '../api/services';
+import { PERMISSIONS, hasPermission } from '../domain/permissions';
+import { computeRosterSummary, formatDateAU, getMonthDates } from '../domain/rosterUtils';
+import { calculateTillBalances, formatCurrency } from '../domain/tillBalance';
+import { buildXeroEodCsv, triggerBrowserDownload } from '../domain/xeroExporter';
+import { MonthYearSelector } from '../components/fx/MonthYearSelector';
+import { SlideOverDrawer } from '../components/fx/SlideOverDrawer';
+import { useDialogPane } from '../components/fx/CloseableDialogPane';
+import { useViewportTier } from '../components/fx/useViewport';
+import type { EODDataPoint, TillReportDataPoint } from '../types/domain';
+
+const NUM_RE = /^-?\d*(\.\d{0,2})?$/;
+const INT_RE = /^\d*$/;
+
+/**
+ * Exact web counterpart of EODDataEntryPage.fxml + EODDataEntryPageController.java
+ * verified against 04-eod-data-entry.png & 05-eod-drawer.png.
+ */
+export function EodDataEntryPage() {
+  const { user, currentStore, currentDate, setCurrentDate, config } = useAuth();
+  const dialogPane = useDialogPane();
+  const tier = useViewportTier();
+  const isDesktop = tier === 'desktop';
+  const isTablet = tier === 'tablet';
+  const isMobile = tier === 'mobile';
+
+  const yearMonth = currentDate.slice(0, 7);
+  const canEdit = hasPermission(user, PERMISSIONS.EOD_EDIT);
+  const canExport = hasPermission(user, PERMISSIONS.EOD_EXPORT);
+
+  const [loading, setLoading] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [rows, setRows] = useState<EODDataPoint[]>([]);
+  const [tillPoints, setTillPoints] = useState<TillReportDataPoint[]>([]);
+  const [dayDurations, setDayDurations] = useState<Map<string, number>>(new Map());
+
+  // Drawer state
+  const [editingRow, setEditingRow] = useState<EODDataPoint | null>(null);
+  const [tillStatusMsg, setTillStatusMsg] = useState('');
+  const [refreshingDay, setRefreshingDay] = useState(false);
+  const [form, setForm] = useState({
+    cashAmount: '0',
+    eftposAmount: '0',
+    amexAmount: '0',
+    googleSquareAmount: '0',
+    chequeAmount: '0',
+    medschecks: '0',
+    stockOnHandAmount: '0',
+    scriptsOnFile: '0',
+    smsPatients: '0',
+    notes: '',
+  });
+
+  const loadMonth = useCallback(async () => {
+    if (!currentStore) return;
+    setLoading(true);
+    const dates = getMonthDates(yearMonth);
+    const start = dates[0];
+    const end = dates[dates.length - 1];
+
+    try {
+      const [eods, shifts, mods, leaves] = await Promise.all([
+        eodApi.getRange(currentStore.storeID, start, end),
+        rosterApi.getShifts(currentStore.storeID, start, end),
+        rosterApi.getModifications(currentStore.storeID, start, end),
+        leaveApi.getRange(currentStore.storeID, start, end),
+      ]);
+
+      let tills: TillReportDataPoint[] = [];
+      if (config.zLiveEnabled) {
+        try {
+          const st = await zDataApi.getStatus(currentStore.storeID);
+          if (st.connected) {
+            tills = await tillReportApi.getByKey(
+              currentStore.storeID,
+              start,
+              end,
+              'Total Takings',
+              true,
+              true
+            );
+          } else {
+            tills = await tillReportApi.getByKey(
+              currentStore.storeID,
+              start,
+              end,
+              'Total Takings',
+              false
+            );
+          }
+        } catch {
+          tills = await tillReportApi.getByKey(
+            currentStore.storeID,
+            start,
+            end,
+            'Total Takings',
+            false
+          );
+        }
+      } else {
+        tills = await tillReportApi.getByKey(
+          currentStore.storeID,
+          start,
+          end,
+          'Total Takings',
+          false
+        );
+      }
+
+      const rosterSummary = computeRosterSummary(currentStore, dates, shifts, mods, leaves);
+      setDayDurations(rosterSummary.dayDurations);
+      setTillPoints(tills);
+
+      const byDate = new Map(eods.map((e) => [e.date, e]));
+      const fullMonth: EODDataPoint[] = dates.map((d) => {
+        const hit = byDate.get(d);
+        if (hit) return { ...hit, existsInDB: true };
+        return {
+          existsInDB: false,
+          date: d,
+          storeID: currentStore.storeID,
+          cashAmount: 0,
+          eftposAmount: 0,
+          amexAmount: 0,
+          googleSquareAmount: 0,
+          chequeAmount: 0,
+          medschecks: 0,
+          stockOnHandAmount: 0,
+          scriptsOnFile: 0,
+          smsPatients: 0,
+          tillBalance: 0,
+          runningTillBalance: 0,
+          notes: '',
+        };
+      });
+
+      const calculated = calculateTillBalances(
+        fullMonth,
+        tills,
+        (d) => (rosterSummary.dayDurations.get(d) ?? 0) === 0
+      );
+      setRows(calculated);
+    } catch (err) {
+      await dialogPane.showError('Failed to load EOD data', err);
+    } finally {
+      setLoading(false);
+    }
+  }, [currentStore, yearMonth, config.zLiveEnabled, dialogPane]);
+
+  useEffect(() => {
+    loadMonth();
+  }, [loadMonth]);
+
+  const refreshSingleDayTill = useCallback(
+    async (dateIso: string) => {
+      if (!currentStore) return;
+      setRefreshingDay(true);
+      setTillStatusMsg('Refreshing live Z till data...');
+      try {
+        const fresh = await tillReportApi.getByKey(
+          currentStore.storeID,
+          dateIso,
+          dateIso,
+          'Total Takings',
+          true,
+          true
+        );
+        setTillPoints((prev) => [
+          ...prev.filter((p) => !(p.assignedDate === dateIso && p.key === 'Total Takings')),
+          ...fresh,
+        ]);
+        setTillStatusMsg(
+          fresh.length > 0
+            ? `Loaded Z Total Takings (${formatCurrency(fresh.reduce((a, b) => a + b.amount, 0))})`
+            : 'No Z till takings found for this date'
+        );
+      } catch (err) {
+        setTillStatusMsg(err instanceof Error ? err.message : 'Live Z refresh unavailable');
+      } finally {
+        setRefreshingDay(false);
+      }
+    },
+    [currentStore]
+  );
+
+  const openEditDrawer = (row: EODDataPoint) => {
+    if (!canEdit) return;
+    setEditingRow(row);
+    setForm({
+      cashAmount: String(row.cashAmount || 0),
+      eftposAmount: String(row.eftposAmount || 0),
+      amexAmount: String(row.amexAmount || 0),
+      googleSquareAmount: String(row.googleSquareAmount || 0),
+      chequeAmount: String(row.chequeAmount || 0),
+      medschecks: String(row.medschecks || 0),
+      stockOnHandAmount: String(row.stockOnHandAmount || 0),
+      scriptsOnFile: String(row.scriptsOnFile || 0),
+      smsPatients: String(row.smsPatients || 0),
+      notes: row.notes || '',
+    });
+    setTillStatusMsg('Till data is loaded when a day is opened');
+    if (config.zLiveEnabled) {
+      refreshSingleDayTill(row.date);
+    }
+  };
+
+  // Live preview calculation inside drawer
+  const previewBalances = useMemo(() => {
+    if (!editingRow) return null;
+    const draft: EODDataPoint = {
+      ...editingRow,
+      existsInDB: true,
+      cashAmount: Number(form.cashAmount) || 0,
+      eftposAmount: Number(form.eftposAmount) || 0,
+      amexAmount: Number(form.amexAmount) || 0,
+      googleSquareAmount: Number(form.googleSquareAmount) || 0,
+      chequeAmount: Number(form.chequeAmount) || 0,
+    };
+    const merged = rows.map((r) => (r.date === editingRow.date ? draft : r));
+    const recalc = calculateTillBalances(
+      merged,
+      tillPoints,
+      (d) => (dayDurations.get(d) ?? 0) === 0
+    );
+    return recalc.find((r) => r.date === editingRow.date) || null;
+  }, [editingRow, form, rows, tillPoints, dayDurations]);
+
+  const formValid = useMemo(() => {
+    const decimals = [
+      form.cashAmount,
+      form.eftposAmount,
+      form.amexAmount,
+      form.googleSquareAmount,
+      form.chequeAmount,
+      form.stockOnHandAmount,
+    ];
+    const ints = [form.medschecks, form.scriptsOnFile, form.smsPatients];
+    return decimals.every((v) => NUM_RE.test(v)) && ints.every((v) => INT_RE.test(v));
+  }, [form]);
+
+  const handleSave = async () => {
+    if (!editingRow || !currentStore || !formValid || saving) return;
+    setSaving(true);
+    try {
+      const payload: EODDataPoint = {
+        ...editingRow,
+        storeID: currentStore.storeID,
+        cashAmount: Number(form.cashAmount) || 0,
+        eftposAmount: Number(form.eftposAmount) || 0,
+        amexAmount: Number(form.amexAmount) || 0,
+        googleSquareAmount: Number(form.googleSquareAmount) || 0,
+        chequeAmount: Number(form.chequeAmount) || 0,
+        medschecks: Number(form.medschecks) || 0,
+        stockOnHandAmount: Number(form.stockOnHandAmount) || 0,
+        scriptsOnFile: Number(form.scriptsOnFile) || 0,
+        smsPatients: Number(form.smsPatients) || 0,
+        notes: form.notes.trim(),
+      };
+      if (editingRow.existsInDB) {
+        await eodApi.update(payload);
+      } else {
+        await eodApi.create(payload);
+      }
+      setEditingRow(null);
+      await loadMonth();
+    } catch (err) {
+      await dialogPane.showError('Failed to save EOD record', err);
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleExportXero = async () => {
+    if (!currentStore) return;
+    setLoading(true);
+    const dates = getMonthDates(yearMonth);
+    const start = dates[0];
+    const end = dates[dates.length - 1];
+    try {
+      const [exportTills, eods] = await Promise.all([
+        tillReportApi.getForExport(currentStore.storeID, start, end, config.zLiveEnabled),
+        eodApi.getRange(currentStore.storeID, start, end),
+      ]);
+      const csv = buildXeroEodCsv({
+        storeId: currentStore.storeID,
+        yearMonth,
+        eodPoints: eods,
+        tillPoints: exportTills,
+        isNonWorkingDay: (d) => (dayDurations.get(d) ?? 0) === 0,
+        liveZEnabled: config.zLiveEnabled,
+      });
+      triggerBrowserDownload(
+        `${currentStore.storeName.replace(/\s+/g, '_')}_EOD_${yearMonth}_Xero.csv`,
+        csv,
+        'text/csv;charset=utf-8'
+      );
+    } catch (err) {
+      await dialogPane.showError('Xero export failed', err);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  return (
+    <div className="fx-page">
+      <MonthYearSelector
+        yearMonth={yearMonth}
+        onChange={(ym) => setCurrentDate(`${ym}-01`)}
+        loading={loading}
+        rightSlot={
+          canExport && (
+            <button type="button" className="fx-xero-btn" disabled={loading} onClick={handleExportXero}>
+              <img src="/images/1200px-Xero_software_logo.svg.png" alt="Xero" />
+              <span>Export in Xero Format</span>
+            </button>
+          )
+        }
+      />
+
+      <div className="fx-card" style={{ flex: 1, overflow: 'hidden' }}>
+        <div style={{ padding: isMobile ? '12px 14px 10px 14px' : '16px 20px 12px 20px' }}>
+          <h2 className="fx-table-header">End of Day Values:</h2>
+          {canEdit && (
+            <p className="fx-table-subheader">
+              {isDesktop
+                ? 'Double click on a row to edit; live Z till data loads automatically'
+                : isTablet
+                  ? 'Tap a row to edit; live Z till data loads automatically'
+                  : 'Tap a day to edit; live Z till data loads automatically'}
+            </p>
+          )}
+        </div>
+
+        {isMobile ? (
+          <div className="fx-eod-mobile-wrap">
+            <div className="fx-eod-mobile-list">
+              {rows.map((r) => {
+                const isClosed = (dayDurations.get(r.date) ?? 0) === 0;
+                const tillText = r.tillTakingsAvailable ? formatCurrency(r.tillBalance) : '—';
+                const runText = r.runningTillBalanceAvailable ? formatCurrency(r.runningTillBalance) : '—';
+                const otherTotal = r.amexAmount + r.googleSquareAmount + r.chequeAmount;
+                const tillAlert = Boolean(r.tillTakingsAvailable && r.tillBalance < 0);
+                const runAlert = Boolean(r.runningTillBalanceAvailable && r.runningTillBalance < 0);
+                return (
+                  <div
+                    key={r.date}
+                    className={`fx-eod-mobile-row${canEdit ? ' interactive' : ''}${isClosed ? ' closed-day' : ''}`}
+                    role={canEdit ? 'button' : undefined}
+                    tabIndex={canEdit ? 0 : undefined}
+                    onClick={() => openEditDrawer(r)}
+                    onKeyDown={(e) => {
+                      if (canEdit && (e.key === 'Enter' || e.key === ' ')) {
+                        e.preventDefault();
+                        openEditDrawer(r);
+                      }
+                    }}
+                  >
+                    <div className="fx-eod-mobile-head">
+                      <div className="fx-eod-mobile-date-col">
+                        <span className="fx-eod-mobile-date">{formatDateAU(r.date)}</span>
+                        {isClosed && <span className="fx-eod-closed-tag">Closed</span>}
+                      </div>
+                      {r.existsInDB && r.scriptsOnFile > 0 && (
+                        <span className="fx-eod-scripts-tag">{r.scriptsOnFile.toLocaleString()} scripts</span>
+                      )}
+                    </div>
+
+                    {r.existsInDB && (
+                      <div className="fx-eod-takings-grid">
+                        <div className="fx-eod-taking-cell">
+                          <span className="fx-eod-taking-label">Cash</span>
+                          <span className="fx-eod-taking-val">{formatCurrency(r.cashAmount)}</span>
+                        </div>
+                        <div className="fx-eod-taking-cell">
+                          <span className="fx-eod-taking-label">EFTPOS</span>
+                          <span className="fx-eod-taking-val">{formatCurrency(r.eftposAmount)}</span>
+                        </div>
+                        <div className="fx-eod-taking-cell">
+                          <span className="fx-eod-taking-label">Other</span>
+                          <span className="fx-eod-taking-val">{formatCurrency(otherTotal)}</span>
+                        </div>
+                      </div>
+                    )}
+
+                    <div className="fx-eod-balance-strip">
+                      <div className="fx-eod-balance-cell" data-eod-col="till">
+                        <span className="fx-eod-balance-label">Till</span>
+                        <span
+                          className={`fx-eod-val${tillAlert ? ' alert' : !r.tillTakingsAvailable ? ' muted' : ''}`}
+                        >
+                          {tillText}
+                        </span>
+                      </div>
+                      <div className="fx-eod-balance-cell" data-eod-col="running">
+                        <span className="fx-eod-balance-label">Running</span>
+                        <span
+                          className={`fx-eod-val${runAlert ? ' alert' : !r.runningTillBalanceAvailable ? ' muted' : ''}`}
+                        >
+                          {runText}
+                        </span>
+                      </div>
+                    </div>
+
+                    {r.notes && <div className="fx-eod-mobile-note">{r.notes}</div>}
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        ) : (
+          <div className="fx-table-wrap flush">
+            <table className={`fx-table fx-table-fill${isTablet ? ' fx-table-sticky-first' : ''}`}>
+              <thead>
+                <tr>
+                  <th style={{ minWidth: 80 }}>DATE</th>
+                  <th>CASH</th>
+                  <th>EFTPOS</th>
+                  <th>AMEX</th>
+                  <th>{'GOOGLE\nSQUARE'}</th>
+                  <th>CHEQUE</th>
+                  <th>MEDSCHECKS</th>
+                  <th>{'STOCK ON\nHAND'}</th>
+                  <th>{'SCRIPTS ON\nFILE'}</th>
+                  <th>SMS PATIENTS</th>
+                  <th>TILL BALANCE</th>
+                  <th>{'RUNNING TILL\nBALANCE'}</th>
+                  <th className="fx-col-fill">NOTES</th>
+                </tr>
+              </thead>
+              <tbody>
+                {rows.map((r) => {
+                  const isClosed = (dayDurations.get(r.date) ?? 0) === 0;
+                  const tillText = r.tillTakingsAvailable ? formatCurrency(r.tillBalance) : '—';
+                  const runText = r.runningTillBalanceAvailable ? formatCurrency(r.runningTillBalance) : '—';
+                  return (
+                    <tr
+                      key={r.date}
+                      className={isClosed ? 'closed-day' : undefined}
+                      style={{ cursor: canEdit ? 'pointer' : 'default' }}
+                      onClick={isTablet ? () => openEditDrawer(r) : undefined}
+                      onDoubleClick={() => openEditDrawer(r)}
+                    >
+                      <td>{formatDateAU(r.date)}</td>
+                      <td>{r.existsInDB ? formatCurrency(r.cashAmount) : ''}</td>
+                      <td>{r.existsInDB ? formatCurrency(r.eftposAmount) : ''}</td>
+                      <td>{r.existsInDB ? formatCurrency(r.amexAmount) : ''}</td>
+                      <td>{r.existsInDB ? formatCurrency(r.googleSquareAmount) : ''}</td>
+                      <td>{r.existsInDB ? formatCurrency(r.chequeAmount) : ''}</td>
+                      <td>{r.existsInDB ? r.medschecks : ''}</td>
+                      <td>{r.existsInDB ? formatCurrency(r.stockOnHandAmount) : ''}</td>
+                      <td>{r.existsInDB ? r.scriptsOnFile : ''}</td>
+                      <td>{r.existsInDB ? r.smsPatients : ''}</td>
+                      <td className={r.tillTakingsAvailable && r.tillBalance < 0 ? 'negative' : undefined}>
+                        {tillText}
+                      </td>
+                      <td className={r.runningTillBalanceAvailable && r.runningTillBalance < 0 ? 'negative' : undefined}>
+                        {runText}
+                      </td>
+                      <td className="fx-col-fill">
+                        {r.notes}
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </div>
+
+      {/* 425px Slide-over Edit Day Drawer matching 05-eod-drawer.png */}
+      <SlideOverDrawer
+        open={Boolean(editingRow)}
+        title={editingRow ? `Modify EOD Values for ${formatDateAU(editingRow.date)}` : ''}
+        onClose={() => setEditingRow(null)}
+        disabled={saving}
+      >
+        {editingRow && (
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+            <button
+              type="button"
+              className="mfx-btn mfx-btn-outline-primary"
+              disabled={refreshingDay}
+              onClick={() => refreshSingleDayTill(editingRow.date)}
+            >
+              {refreshingDay ? 'Refreshing...' : 'Refresh till data from Z'}
+            </button>
+            <span style={{ fontSize: 12, color: 'var(--alpha-text)', flex: 1 }}>{tillStatusMsg}</span>
+          </div>
+        )}
+
+        <div style={{ fontSize: 16, fontWeight: 500, color: 'var(--alpha-text-dark)', marginTop: 4 }}>
+          Till Balancing
+        </div>
+
+        {(
+          [
+            ['cashAmount', 'Cash'],
+            ['eftposAmount', 'EFTPOS'],
+            ['amexAmount', 'AMEX'],
+            ['googleSquareAmount', 'Google Square'],
+            ['chequeAmount', 'Cheque'],
+          ] as const
+        ).map(([key, label]) => {
+          const invalid = !NUM_RE.test(form[key]);
+          return (
+            <div key={key} className="mfx-field">
+              <label className="mfx-field-label">{label}</label>
+              <div className={`mfx-input-wrap${invalid ? ' invalid' : ''}`}>
+                <span className="mfx-input-addon">$</span>
+                <input
+                  type="text"
+                  value={form[key]}
+                  aria-label={label}
+                  onChange={(e) => setForm((f) => ({ ...f, [key]: e.target.value }))}
+                />
+              </div>
+              {invalid && <span className="mfx-field-error">Enter a valid currency amount</span>}
+            </div>
+          );
+        })}
+
+        {/* Side-by-side live Till Balance & Running Till Balance readouts */}
+        <div className="fx-drawer-grid-2" style={{ gap: 12, textAlign: 'center', padding: '8px 0' }}>
+          <div>
+            <div style={{ fontSize: 12.5, color: 'var(--alpha-text)' }}>Till Balance</div>
+            <div
+              style={{
+                fontSize: 20,
+                fontWeight: 600,
+                color:
+                  previewBalances?.tillTakingsAvailable && previewBalances.tillBalance < 0
+                    ? '#d32f2f'
+                    : 'var(--alpha-text-dark)',
+              }}
+            >
+              {previewBalances?.tillTakingsAvailable ? formatCurrency(previewBalances.tillBalance) : '—'}
+            </div>
+          </div>
+          <div>
+            <div style={{ fontSize: 12.5, color: 'var(--alpha-text)' }}>Running Till Balance</div>
+            <div
+              style={{
+                fontSize: 20,
+                fontWeight: 600,
+                color:
+                  previewBalances?.runningTillBalanceAvailable && previewBalances.runningTillBalance < 0
+                    ? '#d32f2f'
+                    : 'var(--alpha-text-dark)',
+              }}
+            >
+              {previewBalances?.runningTillBalanceAvailable
+                ? formatCurrency(previewBalances.runningTillBalance)
+                : '—'}
+            </div>
+          </div>
+        </div>
+
+        <div style={{ fontSize: 16, fontWeight: 500, color: 'var(--alpha-text-dark)' }}>
+          Store Tracking
+        </div>
+
+        {(
+          [
+            ['medschecks', 'Medschecks', false],
+            ['stockOnHandAmount', 'Stock on hand', true],
+            ['scriptsOnFile', 'Scripts on File Count', false],
+            ['smsPatients', 'SMS patients', false],
+          ] as const
+        ).map(([key, label, isCurrency]) => {
+          const invalid = isCurrency ? !NUM_RE.test(form[key]) : !INT_RE.test(form[key]);
+          return (
+            <div key={key} className="mfx-field">
+              <label className="mfx-field-label">{label}</label>
+              <div className={`mfx-input-wrap${invalid ? ' invalid' : ''}`}>
+                {isCurrency && <span className="mfx-input-addon">$</span>}
+                <input
+                  type="text"
+                  value={form[key]}
+                  aria-label={label}
+                  onChange={(e) => setForm((f) => ({ ...f, [key]: e.target.value }))}
+                />
+              </div>
+            </div>
+          );
+        })}
+
+        <div className="mfx-field">
+          <label className="mfx-field-label">Notes</label>
+          <div className="mfx-input-wrap" style={{ padding: '6px 10px' }}>
+            <textarea
+              rows={4}
+              value={form.notes}
+              onChange={(e) => setForm((f) => ({ ...f, notes: e.target.value }))}
+              style={{ resize: 'vertical', width: '100%' }}
+            />
+          </div>
+        </div>
+
+        <button
+          type="button"
+          className="mfx-btn mfx-btn-primary"
+          disabled={!formValid || saving}
+          onClick={handleSave}
+          style={{ height: 42, width: '100%', fontSize: 15, marginTop: 6 }}
+        >
+          {saving ? 'Saving...' : 'Save'}
+        </button>
+      </SlideOverDrawer>
+    </div>
+  );
+}

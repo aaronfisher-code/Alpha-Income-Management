@@ -1,0 +1,180 @@
+/* Exact Montserrat font family loaded by application.Main.init() */
+@font-face {
+  font-family: 'Montserrat';
+  src: url('/fonts/Montserrat/Montserrat_Thin.otf') format('opentype');
+  font-weight: 100;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Montserrat';
+  src: url('/fonts/Montserrat/Montserrat_ExtraLight.otf') format('opentype');
+  font-weight: 200;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Montserrat';
+  src: url('/fonts/Montserrat/Montserrat_Light.otf') format('opentype');
+  font-weight: 300;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Montserrat';
+  src: url('/fonts/Montserrat/Montserrat_Regular.otf') format('opentype');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Montserrat';
+  src: url('/fonts/Montserrat/Montserrat_Medium.otf') format('opentype');
+  font-weight: 500;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Montserrat';
+  src: url('/fonts/Montserrat/Montserrat_SemiBold.otf') format('opentype');
+  font-weight: 600;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Montserrat';
+  src: url('/fonts/Montserrat/Montserrat_Bold.otf') format('opentype');
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Montserrat';
+  src: url('/fonts/Montserrat/Montserrat_ExtraBold.otf') format('opentype');
+  font-weight: 800;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Montserrat';
+  src: url('/fonts/Montserrat/Montserrat_Black.otf') format('opentype');
+  font-weight: 900;
+  font-style: normal;
+  font-display: swap;
+}
+
+:root {
+  /* MFXColors.css */
+  --mfx-blue: #2196f3;
+  --mfx-charcoal: #445055;
+  --mfx-green: #4caf50;
+  --mfx-onyx: #353935;
+  --mfx-orange: #ff9800;
+  --mfx-purple: #7a0ed9;
+  --mfx-red: #ef6e6b;
+  --mfx-yellow: #ffea00;
+  --mfx-text-he: rgba(0, 0, 0, 0.87);
+  --mfx-text-me: rgba(0, 0, 0, 0.60);
+  --mfx-text-disabled: rgba(0, 0, 0, 0.38);
+
+  /* Alpha Income Management palette from FXML & CSS */
+  --alpha-primary: #0f60ff;
+  --alpha-primary-hover: #0a52df;
+  --alpha-primary-tint: #e5eeff;
+  --alpha-primary-soft: rgba(15, 96, 255, 0.12);
+  --alpha-purple: #5b3fd1;
+  --alpha-purple-hover: #4b31b8;
+  --alpha-brand-cyan: #52d8ef;
+  --alpha-danger: #f9496c;
+  --alpha-danger-dark: #a61b29;
+  --alpha-target1: #ffbd29;
+  --alpha-target2: #ff298d;
+
+  /* Shell & Surfaces */
+  --alpha-canvas: #edf0f7;
+  --alpha-settings-canvas: #f4f5f8;
+  --alpha-sidebar-bg: #283046;
+  --alpha-sidebar-active-collapsed: #161d31;
+  --alpha-sidebar-text: #b4b7bd;
+  --alpha-surface: #ffffff;
+  --alpha-header-bar: #f3f2f7;
+  --alpha-drawer-header: #f8f8f8;
+  --alpha-control-fill: #f0f0f0;
+  --alpha-disabled-cell: #e6e6e6;
+  --alpha-alt-cell: #f9f9f9;
+
+  /* Borders */
+  --alpha-border: #d3d3d3;
+  --alpha-border-light: #e0e0e0;
+  --alpha-border-input: #b2bac9;
+  --alpha-border-grid: #d8d8d8;
+
+  /* Text */
+  --alpha-heading: #5e5873;
+  --alpha-text: #6e6b7b;
+  --alpha-text-dark: #283046;
+
+  /* Shadows matching JavaFX DropShadow definitions */
+  --shadow-topbar: 0 6px 12px rgba(0, 0, 0, 0.05);
+  --shadow-card: 0 4px 12px rgba(0, 0, 0, 0.10);
+  --shadow-popover: 0 2px 10px rgba(0, 0, 0, 0.28);
+  --shadow-fab: 0 4px 12px rgba(15, 96, 255, 0.35);
+  --shadow-sidebar-glow: 0 0 10px #0f60ff;
+
+  /* Monthly Summary column tints */
+  --ms-yellow-hdr: #ffd966;
+  --ms-yellow-cell: rgba(255, 244, 215, 0.5);
+  --ms-blue-hdr: #8db3e2;
+  --ms-blue-cell: rgba(141, 179, 226, 0.3);
+  --ms-orange-hdr: #fabf8f;
+  --ms-orange-cell: rgba(250, 191, 143, 0.3);
+  --ms-red-hdr: #e06666;
+  --ms-red-cell: rgba(224, 102, 102, 0.3);
+  --ms-green-hdr: #b6d7a8;
+  --ms-green-cell: rgba(182, 215, 168, 0.3);
+
+  /* Evidence highlight colors */
+  --ev-supplier: #2f80ed;
+  --ev-reference: #e05260;
+  --ev-date: #8e5bd9;
+  --ev-amount: #2ca46f;
+
+  --sidebar-collapsed-w: 80px;
+  --sidebar-expanded-w: 260px;
+  --topbar-h: 60px;
+}
+
+*, *::before, *::after {
+  box-sizing: border-box;
+}
+
+html, body, #root {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+  font-family: 'Montserrat', -apple-system, BlinkMacSystemFont, sans-serif;
+  color: var(--alpha-text);
+  background: var(--alpha-canvas);
+  -webkit-font-smoothing: antialiased;
+}
+
+button, input, select, textarea {
+  font-family: inherit;
+}
+
+/* MaterialFX-inspired slim scrollbars */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(110, 107, 123, 0.35);
+  border-radius: 4px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(110, 107, 123, 0.55);
+}
