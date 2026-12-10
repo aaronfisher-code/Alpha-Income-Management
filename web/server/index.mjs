@@ -140,12 +140,12 @@ function hasValidMtlsHeader(req) {
 }
 
 async function resolveShopContext(req) {
-  if (MOCK_MODE || !MTLS_REQUIRED_FOR_PASSWORD) {
+  if (MOCK_MODE) {
     return {
       isShopDevice: true,
       allowPasswordLogin: true,
-      shopAuthMethod: MOCK_MODE ? 'mock' : 'dev',
-      shopDeviceLabel: MOCK_MODE ? 'Mock Shop PC' : 'Local Development',
+      shopAuthMethod: 'mock',
+      shopDeviceLabel: 'Mock Shop PC',
       fallbackExpiresAt: null,
     };
   }
@@ -184,6 +184,16 @@ async function resolveShopContext(req) {
     } catch {
       // Fallback validation failed; fail closed to Passkey-only
     }
+  }
+
+  if (!MTLS_REQUIRED_FOR_PASSWORD) {
+    return {
+      isShopDevice: false,
+      allowPasswordLogin: true,
+      shopAuthMethod: null,
+      shopDeviceLabel: null,
+      fallbackExpiresAt: null,
+    };
   }
 
   return {

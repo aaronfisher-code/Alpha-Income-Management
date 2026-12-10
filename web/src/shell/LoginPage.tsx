@@ -148,7 +148,7 @@ export function LoginPage() {
           </div>
         ) : allowPassword ? (
           <form onSubmit={handlePasswordSubmit} style={{ display: 'flex', flexDirection: 'column' }}>
-            {!config.mockMode && (
+            {!config.mockMode && config.isShopDevice && (
               <div
                 data-testid="shop-device-badge"
                 style={{
