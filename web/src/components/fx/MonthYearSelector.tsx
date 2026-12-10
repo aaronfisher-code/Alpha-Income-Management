@@ -1,6 +1,8 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { FxIcon } from './Icons';
+import { MobileActionsMenu, type MobileActionItem } from './MobileActionsMenu';
+import { useViewportTier } from './useViewport';
 
 const MONTHS_SHORT = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const MONTHS_FULL = [
@@ -35,6 +37,7 @@ interface MonthYearSelectorProps {
   loading?: boolean;
   disabled?: boolean;
   rightSlot?: React.ReactNode;
+  mobileActions?: MobileActionItem[];
 }
 
 /**
@@ -47,7 +50,10 @@ export function MonthYearSelector({
   loading,
   disabled,
   rightSlot,
+  mobileActions,
 }: MonthYearSelectorProps) {
+  const isMobile = useViewportTier() === 'mobile';
+  const useMobileOverflow = isMobile && Boolean(mobileActions && mobileActions.length > 0);
   const [open, setOpen] = useState(false);
   const [pickerYear, setPickerYear] = useState(() => Number(yearMonth.slice(0, 4)));
   const [popPos, setPopPos] = useState<{ top?: number; bottom?: number; left: number; width: number } | null>(null);
@@ -163,6 +169,10 @@ export function MonthYearSelector({
             &gt;
           </button>
 
+          {useMobileOverflow && mobileActions && (
+            <MobileActionsMenu items={mobileActions} disabled={disabled || loading} />
+          )}
+
           {loading && <span className="mfx-spinner" aria-label="Loading" />}
         </div>
 
@@ -224,7 +234,7 @@ export function MonthYearSelector({
           )}
       </div>
 
-      {rightSlot && <div className="fx-filter-bar-right">{rightSlot}</div>}
+      {rightSlot && !useMobileOverflow && <div className="fx-filter-bar-right">{rightSlot}</div>}
     </div>
   );
 }

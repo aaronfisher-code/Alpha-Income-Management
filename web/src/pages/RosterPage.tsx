@@ -16,6 +16,7 @@ import { MfxDatePicker } from '../components/fx/MfxDatePicker';
 import { TimePickerInput } from '../components/fx/TimePickerPopover';
 import { SlideOverDrawer } from '../components/fx/SlideOverDrawer';
 import { ActionableFilterComboBox } from '../components/fx/ActionableFilterComboBox';
+import { MobileActionsMenu } from '../components/fx/MobileActionsMenu';
 import { useDialogPane } from '../components/fx/CloseableDialogPane';
 import { FxIcon } from '../components/fx/Icons';
 import { useViewportTier } from '../components/fx/useViewport';
@@ -891,32 +892,46 @@ export function RosterPage() {
               >
                 TODAY
               </button>
+              {isMobile && canExport && (
+                <MobileActionsMenu
+                  items={[
+                    {
+                      key: 'export-roster',
+                      label: 'Export Roster',
+                      icon: <FxIcon.Upload size={15} />,
+                      onClick: openExportToolDialog,
+                    },
+                  ]}
+                />
+              )}
               {loading && <span className="mfx-spinner" />}
             </div>
           </div>
 
-          <div className="fx-filter-bar-right">
-            {canExport && (
-              <button
-                type="button"
-                className="mfx-btn mfx-btn-outline"
-                style={{ minWidth: 112 }}
-                onClick={openExportToolDialog}
-              >
-                <FxIcon.Upload size={14} />
-                <span>Export</span>
-              </button>
-            )}
-            {canManageLeave && (
-              <button
-                type="button"
-                className="mfx-btn mfx-btn-primary"
-                onClick={() => navigate('/leave')}
-              >
-                Manage Staff Leave
-              </button>
-            )}
-          </div>
+          {(canManageLeave || (!isMobile && canExport)) && (
+            <div className="fx-filter-bar-right">
+              {!isMobile && canExport && (
+                <button
+                  type="button"
+                  className="mfx-btn mfx-btn-outline"
+                  style={{ minWidth: 112 }}
+                  onClick={openExportToolDialog}
+                >
+                  <FxIcon.Upload size={14} />
+                  <span>Export</span>
+                </button>
+              )}
+              {canManageLeave && (
+                <button
+                  type="button"
+                  className="mfx-btn mfx-btn-primary"
+                  onClick={() => navigate('/leave')}
+                >
+                  Manage Staff Leave
+                </button>
+              )}
+            </div>
+          )}
         </div>
 
         {/* Wide Desktop (>= 1300px): 7-column RosterDayCard strip aligned with shift columns */}

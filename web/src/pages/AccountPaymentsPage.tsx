@@ -474,6 +474,19 @@ export function AccountPaymentsPage() {
             </button>
           )
         }
+        mobileActions={
+          canExport
+            ? [
+                {
+                  key: 'export-xero',
+                  label: 'Export in Xero Format',
+                  icon: <img src="/images/1200px-Xero_software_logo.svg.png" alt="" />,
+                  disabled: saving,
+                  onClick: handleExportXero,
+                },
+              ]
+            : undefined
+        }
       />
 
       <div className="fx-split-payments">

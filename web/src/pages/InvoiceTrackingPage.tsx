@@ -485,6 +485,27 @@ export function InvoiceTrackingPage() {
 
   return (
     <div className="fx-page" style={{ overflow: 'hidden' }}>
+      {!config.zLiveEnabled && (
+        <input
+          ref={fileInputRef}
+          type="file"
+          accept=".xls,.xlsx"
+          multiple
+          hidden
+          onChange={async (e) => {
+            if (!e.target.files || !currentStore) return;
+            try {
+              const pts = await parseInvoiceImportExcelFiles(Array.from(e.target.files), `${yearMonth}-01`);
+              await invoiceApi.importData(currentStore.storeID, pts);
+              await dialogPane.showInfo('Import complete', `Imported ${pts.length} invoice records.`);
+              await loadMonth();
+            } catch (err) {
+              await dialogPane.showError('Import failed', err);
+            }
+          }}
+        />
+      )}
+
       <MonthYearSelector
         yearMonth={yearMonth}
         onChange={(ym) => setCurrentDate(`${ym}-01`)}
@@ -509,38 +530,48 @@ export function InvoiceTrackingPage() {
               </button>
             )}
             {!config.zLiveEnabled && (
-              <>
-                <input
-                  ref={fileInputRef}
-                  type="file"
-                  accept=".xls,.xlsx"
-                  multiple
-                  hidden
-                  onChange={async (e) => {
-                    if (!e.target.files || !currentStore) return;
-                    try {
-                      const pts = await parseInvoiceImportExcelFiles(Array.from(e.target.files), `${yearMonth}-01`);
-                      await invoiceApi.importData(currentStore.storeID, pts);
-                      await dialogPane.showInfo('Import complete', `Imported ${pts.length} invoice records.`);
-                      await loadMonth();
-                    } catch (err) {
-                      await dialogPane.showError('Import failed', err);
-                    }
-                  }}
-                />
-                <button
-                  type="button"
-                  className="fx-xero-btn"
-                  disabled={!canEdit}
-                  onClick={() => fileInputRef.current?.click()}
-                >
-                  <FxIcon.Download size={16} />
-                  <span>Import Invoice Data</span>
-                </button>
-              </>
+              <button
+                type="button"
+                className="fx-xero-btn"
+                disabled={!canEdit}
+                onClick={() => fileInputRef.current?.click()}
+              >
+                <FxIcon.Download size={16} />
+                <span>Import Invoice Data</span>
+              </button>
             )}
           </>
         }
+        mobileActions={[
+          ...(canExport
+            ? [
+                {
+                  key: 'export-xero',
+                  label: 'Export in Xero Format',
+                  icon: <img src="/images/1200px-Xero_software_logo.svg.png" alt="" />,
+                  onClick: () => {
+                    if (!currentStore) return;
+                    triggerBrowserDownload(
+                      `${currentStore.storeName.replace(/\s+/g, '_')}_Invoices_${yearMonth}_Xero.csv`,
+                      buildXeroInvoicesCsv(invoices),
+                      'text/csv;charset=utf-8'
+                    );
+                  },
+                },
+              ]
+            : []),
+          ...(!config.zLiveEnabled
+            ? [
+                {
+                  key: 'import-invoices',
+                  label: 'Import Invoice Data',
+                  icon: <FxIcon.Download size={15} />,
+                  disabled: !canEdit,
+                  onClick: () => fileInputRef.current?.click(),
+                },
+              ]
+            : []),
+        ]}
       />
 
       {/* 2-tab bar: INVOICES / CREDITS */}

@@ -163,4 +163,9 @@ export const FxIcon = {
       <path d="M4 8a1 1 0 1 1-2 0 1 1 0 0 1 2 0z" />
     </svg>
   ),
+  MoreVertical: ({ size = 16, color = 'currentColor' }: IconProps) => (
+    <svg width={size} height={size} viewBox="0 0 16 16" fill={color}>
+      <path d="M9.5 13a1.5 1.5 0 1 1-3 0 1.5 1.5 0 0 1 3 0zm0-5a1.5 1.5 0 1 1-3 0 1.5 1.5 0 0 1 3 0zm0-5a1.5 1.5 0 1 1-3 0 1.5 1.5 0 0 1 3 0z" />
+    </svg>
+  ),
 };
