@@ -24,6 +24,11 @@ function readStoredTheme(): ThemeMode {
   return 'light';
 }
 
+const THEME_COLORS: Record<ThemeMode, string> = {
+  light: '#edf0f7',
+  dark: '#0f172a',
+};
+
 function applyThemeToDocument(theme: ThemeMode, suppressTransitions = false): void {
   if (typeof document === 'undefined') return;
   const root = document.documentElement;
@@ -31,6 +36,10 @@ function applyThemeToDocument(theme: ThemeMode, suppressTransitions = false): vo
     root.classList.add('theme-switching');
   }
   root.dataset.theme = theme;
+  const themeColorMeta = document.querySelector('meta[name="theme-color"]');
+  if (themeColorMeta) {
+    themeColorMeta.setAttribute('content', THEME_COLORS[theme]);
+  }
   if (suppressTransitions) {
     void root.offsetHeight;
     window.requestAnimationFrame(() => {

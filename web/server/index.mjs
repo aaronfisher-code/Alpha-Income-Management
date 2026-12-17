@@ -329,6 +329,7 @@ const MIME_TYPES = {
   '.mjs': 'application/javascript; charset=utf-8',
   '.css': 'text/css; charset=utf-8',
   '.json': 'application/json; charset=utf-8',
+  '.webmanifest': 'application/manifest+json; charset=utf-8',
   '.png': 'image/png',
   '.jpg': 'image/jpeg',
   '.jpeg': 'image/jpeg',
@@ -442,7 +443,16 @@ function serveStatic(req, res, pathname) {
   }
 
   const ext = path.extname(filePath).toLowerCase();
-  res.writeHead(200, { 'Content-Type': MIME_TYPES[ext] || 'application/octet-stream' });
+  const relPath = path.relative(distDir, filePath).replace(/\\/g, '/');
+  const headers = { 'Content-Type': MIME_TYPES[ext] || 'application/octet-stream' };
+  if (relPath === 'sw.js' || relPath === 'manifest.webmanifest' || relPath === 'index.html') {
+    headers['Cache-Control'] = 'no-cache';
+  } else if (relPath.startsWith('assets/')) {
+    headers['Cache-Control'] = 'public, max-age=31536000, immutable';
+  } else if (relPath.startsWith('icons/') || relPath.startsWith('images/') || relPath.startsWith('fonts/')) {
+    headers['Cache-Control'] = 'public, max-age=86400';
+  }
+  res.writeHead(200, headers);
   fs.createReadStream(filePath).pipe(res);
 }
 

@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from './AuthContext';
 import { useTheme } from './ThemeContext';
+import { usePwaInstall } from '../pwa';
 import { PERMISSIONS, hasPermission } from '../domain/permissions';
 import { ActionableFilterComboBox } from '../components/fx/ActionableFilterComboBox';
 import { FxIcon } from '../components/fx/Icons';
@@ -32,6 +33,7 @@ export function MainShell() {
     logout,
   } = useAuth();
   const { isDark, toggleTheme } = useTheme();
+  const { canInstall, install } = usePwaInstall();
   const navigate = useNavigate();
   const location = useLocation();
   const [sidebarExpanded, setSidebarExpanded] = useState(false);
@@ -173,6 +175,20 @@ export function MainShell() {
                 </span>
               </button>
               <div className="fx-user-menu-divider" />
+              {canInstall && (
+                <button
+                  type="button"
+                  data-testid="menu-install-app"
+                  className="fx-user-menu-item"
+                  onClick={() => {
+                    setUserMenuOpen(false);
+                    void install();
+                  }}
+                >
+                  <FxIcon.Download size={16} />
+                  <span>Install Desktop App</span>
+                </button>
+              )}
               {!config.mockMode && (
                 <button
                   type="button"

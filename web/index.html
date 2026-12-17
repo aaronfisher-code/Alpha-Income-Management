@@ -3,14 +3,28 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="Pharmacy operations, income management, rostering, invoicing, and reporting workspace." />
+    <meta name="application-name" content="Alpha Income Management" />
+    <meta name="theme-color" content="#edf0f7" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <meta name="apple-mobile-web-app-title" content="Alpha" />
     <title>Alpha Income Management</title>
-    <link rel="icon" type="image/png" href="/images/alpha logo.png" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png" />
+    <link rel="icon" type="image/svg+xml" href="/images/alpha_logo.svg" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/icons/apple-touch-icon.png" />
     <script>
       (function () {
         try {
           var t = localStorage.getItem('alpha_theme');
           if (t === 'dark' || t === 'light') {
             document.documentElement.dataset.theme = t;
+            var meta = document.querySelector('meta[name="theme-color"]');
+            if (meta) {
+              meta.setAttribute('content', t === 'dark' ? '#0f172a' : '#edf0f7');
+            }
           }
         } catch (e) {}
       })();
