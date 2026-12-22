@@ -1874,3 +1874,38 @@
   color: var(--alpha-yellow-text);
   font-weight: 600;
 }
+
+/* EOD Drawer Callouts (Z till-period context & duplicate EFTPOS guardrail) */
+.fx-eod-callout {
+  border-radius: 10px;
+  padding: 9px 11px;
+  font-size: 12px;
+  line-height: 1.45;
+  border: 1px solid var(--alpha-border);
+  background: var(--alpha-surface-subtle);
+  color: var(--alpha-text-dark);
+}
+
+.fx-eod-callout.compact {
+  padding: 7px 10px;
+  font-size: 11.5px;
+  margin-top: 2px;
+}
+
+.fx-eod-callout.info {
+  background: var(--alpha-info-bg);
+  border-color: var(--alpha-info-border);
+  color: var(--alpha-info-text);
+}
+
+.fx-eod-callout.warning {
+  background: var(--alpha-warning-bg);
+  border-color: var(--alpha-warning-border);
+  color: var(--alpha-warning-text);
+}
+
+.fx-eod-callout-title {
+  font-weight: 600;
+  margin-bottom: 2px;
+}
+

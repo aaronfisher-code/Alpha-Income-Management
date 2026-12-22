@@ -3,7 +3,13 @@ import { useAuth } from '../shell/AuthContext';
 import { eodApi, leaveApi, rosterApi, tillReportApi, zDataApi } from '../api/services';
 import { PERMISSIONS, hasPermission } from '../domain/permissions';
 import { computeRosterSummary, formatDateAU, getMonthDates } from '../domain/rosterUtils';
-import { calculateTillBalances, formatCurrency } from '../domain/tillBalance';
+import {
+  calculateTillBalances,
+  findMissingTillCauseDate,
+  findPreviousDuplicateEftpos,
+  formatCurrency,
+  summarizeDayTillContext,
+} from '../domain/tillBalance';
 import { buildXeroEodCsv, triggerBrowserDownload } from '../domain/xeroExporter';
 import { MonthYearSelector } from '../components/fx/MonthYearSelector';
 import { SlideOverDrawer } from '../components/fx/SlideOverDrawer';
@@ -32,9 +38,19 @@ export function EodDataEntryPage() {
 
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
-  const [rows, setRows] = useState<EODDataPoint[]>([]);
+  const [eodRows, setEodRows] = useState<EODDataPoint[]>([]);
   const [tillPoints, setTillPoints] = useState<TillReportDataPoint[]>([]);
   const [dayDurations, setDayDurations] = useState<Map<string, number>>(new Map());
+
+  const rows = useMemo(
+    () =>
+      calculateTillBalances(
+        eodRows,
+        tillPoints,
+        (d) => (dayDurations.get(d) ?? 0) === 0
+      ),
+    [eodRows, tillPoints, dayDurations]
+  );
 
   // Drawer state
   const [editingRow, setEditingRow] = useState<EODDataPoint | null>(null);
@@ -136,12 +152,7 @@ export function EodDataEntryPage() {
         };
       });
 
-      const calculated = calculateTillBalances(
-        fullMonth,
-        tills,
-        (d) => (rosterSummary.dayDurations.get(d) ?? 0) === 0
-      );
-      setRows(calculated);
+      setEodRows(fullMonth);
     } catch (err) {
       await dialogPane.showError('Failed to load EOD data', err);
     } finally {
@@ -171,9 +182,10 @@ export function EodDataEntryPage() {
           ...prev.filter((p) => !(p.assignedDate === dateIso && p.key === 'Total Takings')),
           ...fresh,
         ]);
+        const summary = summarizeDayTillContext(dateIso, fresh);
         setTillStatusMsg(
-          fresh.length > 0
-            ? `Loaded Z Total Takings (${formatCurrency(fresh.reduce((a, b) => a + b.amount, 0))})`
+          summary.available
+            ? `Loaded Z Total Takings (${formatCurrency(summary.totalTakings)})`
             : 'No Z till takings found for this date'
         );
       } catch (err) {
@@ -200,14 +212,19 @@ export function EodDataEntryPage() {
       smsPatients: String(row.smsPatients || 0),
       notes: row.notes || '',
     });
-    setTillStatusMsg('Till data is loaded when a day is opened');
+    const existingTill = summarizeDayTillContext(row.date, tillPoints);
+    setTillStatusMsg(
+      existingTill.available
+        ? `Z Total Takings: ${formatCurrency(existingTill.totalTakings)}`
+        : 'Till data is loaded when a day is opened'
+    );
     if (config.zLiveEnabled) {
       refreshSingleDayTill(row.date);
     }
   };
 
   // Live preview calculation inside drawer
-  const previewBalances = useMemo(() => {
+  const previewRecalc = useMemo(() => {
     if (!editingRow) return null;
     const draft: EODDataPoint = {
       ...editingRow,
@@ -219,13 +236,37 @@ export function EodDataEntryPage() {
       chequeAmount: Number(form.chequeAmount) || 0,
     };
     const merged = rows.map((r) => (r.date === editingRow.date ? draft : r));
-    const recalc = calculateTillBalances(
+    return calculateTillBalances(
       merged,
       tillPoints,
       (d) => (dayDurations.get(d) ?? 0) === 0
     );
-    return recalc.find((r) => r.date === editingRow.date) || null;
   }, [editingRow, form, rows, tillPoints, dayDurations]);
+
+  const previewBalances = useMemo(() => {
+    if (!editingRow || !previewRecalc) return null;
+    return previewRecalc.find((r) => r.date === editingRow.date) || null;
+  }, [editingRow, previewRecalc]);
+
+  const editingDayIsClosed = useMemo(() => {
+    if (!editingRow) return false;
+    return (dayDurations.get(editingRow.date) ?? 0) === 0;
+  }, [editingRow, dayDurations]);
+
+  const dayTillContext = useMemo(() => {
+    if (!editingRow) return null;
+    return summarizeDayTillContext(editingRow.date, tillPoints);
+  }, [editingRow, tillPoints]);
+
+  const duplicateEftposDay = useMemo(() => {
+    if (!editingRow || !NUM_RE.test(form.eftposAmount)) return null;
+    return findPreviousDuplicateEftpos(rows, editingRow.date, Number(form.eftposAmount) || 0);
+  }, [editingRow, form.eftposAmount, rows]);
+
+  const missingTillCauseDate = useMemo(() => {
+    if (!editingRow || !previewRecalc || previewBalances?.runningTillBalanceAvailable) return null;
+    return findMissingTillCauseDate(previewRecalc, editingRow.date);
+  }, [editingRow, previewRecalc, previewBalances?.runningTillBalanceAvailable]);
 
   const formValid = useMemo(() => {
     const decimals = [
@@ -242,13 +283,25 @@ export function EodDataEntryPage() {
 
   const handleSave = async () => {
     if (!editingRow || !currentStore || !formValid || saving) return;
+
+    const eftposVal = Number(form.eftposAmount) || 0;
+    const duplicate = findPreviousDuplicateEftpos(rows, editingRow.date, eftposVal);
+    if (duplicate) {
+      const confirmed = await dialogPane.showConfirm(
+        'Duplicate EFTPOS Amount',
+        `EFTPOS (${formatCurrency(eftposVal)}) matches ${formatDateAU(duplicate.date)} to the exact cent.\n\nIf the terminal did not settle today ("NO TOTALS AVAILABLE"), enter $0.00 instead so card sales are not double-counted.\n\nSave ${formatCurrency(eftposVal)} anyway?`,
+        { confirmLabel: 'Save Anyway' }
+      );
+      if (!confirmed) return;
+    }
+
     setSaving(true);
     try {
       const payload: EODDataPoint = {
         ...editingRow,
         storeID: currentStore.storeID,
         cashAmount: Number(form.cashAmount) || 0,
-        eftposAmount: Number(form.eftposAmount) || 0,
+        eftposAmount: eftposVal,
         amexAmount: Number(form.amexAmount) || 0,
         googleSquareAmount: Number(form.googleSquareAmount) || 0,
         chequeAmount: Number(form.chequeAmount) || 0,
@@ -449,6 +502,20 @@ export function EodDataEntryPage() {
                   const isClosed = (dayDurations.get(r.date) ?? 0) === 0;
                   const tillText = r.tillTakingsAvailable ? formatCurrency(r.tillBalance) : '—';
                   const runText = r.runningTillBalanceAvailable ? formatCurrency(r.runningTillBalance) : '—';
+                  const rowTillCtx = summarizeDayTillContext(r.date, tillPoints);
+                  const tillTitle = r.tillTakingsAvailable
+                    ? rowTillCtx.closedAfterTradingDay && rowTillCtx.periodEndDate
+                      ? `Z Total Takings ${formatCurrency(rowTillCtx.totalTakings)} (period ended ${formatDateAU(rowTillCtx.periodEndDate)}, assigned to ${formatDateAU(r.date)})`
+                      : `Z Total Takings ${formatCurrency(rowTillCtx.totalTakings)}`
+                    : r.existsInDB && !isClosed
+                      ? `No Z Total Takings found for ${formatDateAU(r.date)}`
+                      : undefined;
+                  const missingCause = !r.runningTillBalanceAvailable
+                    ? findMissingTillCauseDate(rows, r.date)
+                    : null;
+                  const runTitle = !r.runningTillBalanceAvailable && missingCause
+                    ? `Running Till Balance unavailable — missing Z Total Takings on ${formatDateAU(missingCause)}`
+                    : undefined;
                   return (
                     <tr
                       key={r.date}
@@ -467,10 +534,16 @@ export function EodDataEntryPage() {
                       <td>{r.existsInDB ? formatCurrency(r.stockOnHandAmount) : ''}</td>
                       <td>{r.existsInDB ? r.scriptsOnFile : ''}</td>
                       <td>{r.existsInDB ? r.smsPatients : ''}</td>
-                      <td className={r.tillTakingsAvailable && r.tillBalance < 0 ? 'negative' : undefined}>
+                      <td
+                        className={r.tillTakingsAvailable && r.tillBalance < 0 ? 'negative' : undefined}
+                        title={tillTitle}
+                      >
                         {tillText}
                       </td>
-                      <td className={r.runningTillBalanceAvailable && r.runningTillBalance < 0 ? 'negative' : undefined}>
+                      <td
+                        className={r.runningTillBalanceAvailable && r.runningTillBalance < 0 ? 'negative' : undefined}
+                        title={runTitle}
+                      >
                         {runText}
                       </td>
                       <td className="fx-col-fill">
@@ -493,17 +566,36 @@ export function EodDataEntryPage() {
         disabled={saving}
       >
         {editingRow && (
-          <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
-            <button
-              type="button"
-              className="mfx-btn mfx-btn-outline-primary"
-              disabled={refreshingDay}
-              onClick={() => refreshSingleDayTill(editingRow.date)}
-            >
-              {refreshingDay ? 'Refreshing...' : 'Refresh till data from Z'}
-            </button>
-            <span style={{ fontSize: 12, color: 'var(--alpha-text)', flex: 1 }}>{tillStatusMsg}</span>
-          </div>
+          <>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+              <button
+                type="button"
+                className="mfx-btn mfx-btn-outline-primary"
+                disabled={refreshingDay}
+                onClick={() => refreshSingleDayTill(editingRow.date)}
+              >
+                {refreshingDay ? 'Refreshing...' : 'Refresh till data from Z'}
+              </button>
+              <span style={{ fontSize: 12, color: 'var(--alpha-text)', flex: 1 }}>{tillStatusMsg}</span>
+            </div>
+
+            {dayTillContext?.available && dayTillContext.closedAfterTradingDay && dayTillContext.periodEndDate && (
+              <div className="fx-eod-callout info" role="status">
+                <div className="fx-eod-callout-title">Auto-reconciled Z till period</div>
+                Z Total Takings ({formatCurrency(dayTillContext.totalTakings)}): period ended{' '}
+                {formatDateAU(dayTillContext.periodEndDate)} and was automatically assigned to trading date{' '}
+                {formatDateAU(editingRow.date)}.
+              </div>
+            )}
+
+            {!refreshingDay && dayTillContext && !dayTillContext.available && !editingDayIsClosed && (
+              <div className="fx-eod-callout warning" role="status">
+                <div className="fx-eod-callout-title">Missing Z Total Takings</div>
+                No Z till takings found for {formatDateAU(editingRow.date)} yet. Till Balance and Running Till
+                Balance will show — until Z till data is available.
+              </div>
+            )}
+          </>
         )}
 
         <div style={{ fontSize: 16, fontWeight: 500, color: 'var(--alpha-text-dark)', marginTop: 4 }}>
@@ -520,6 +612,7 @@ export function EodDataEntryPage() {
           ] as const
         ).map(([key, label]) => {
           const invalid = !NUM_RE.test(form[key]);
+          const showDuplicateEftposWarning = key === 'eftposAmount' && !invalid && Boolean(duplicateEftposDay);
           return (
             <div key={key} className="mfx-field">
               <label className="mfx-field-label">{label}</label>
@@ -533,6 +626,13 @@ export function EodDataEntryPage() {
                 />
               </div>
               {invalid && <span className="mfx-field-error">Enter a valid currency amount</span>}
+              {showDuplicateEftposWarning && duplicateEftposDay && (
+                <div className="fx-eod-callout warning compact" role="alert">
+                  Matches {formatDateAU(duplicateEftposDay.date)} EFTPOS (
+                  {formatCurrency(duplicateEftposDay.eftposAmount)}). If the terminal printed &ldquo;NO TOTALS
+                  AVAILABLE&rdquo; today, enter $0.00 instead.
+                </div>
+              )}
             </div>
           );
         })}
@@ -572,6 +672,14 @@ export function EodDataEntryPage() {
             </div>
           </div>
         </div>
+        {editingRow &&
+          !previewBalances?.runningTillBalanceAvailable &&
+          missingTillCauseDate &&
+          missingTillCauseDate !== editingRow.date && (
+            <div style={{ fontSize: 11.5, color: 'var(--alpha-warning-text)', textAlign: 'center', marginTop: -4 }}>
+              Running balance paused — missing Z Total Takings on {formatDateAU(missingTillCauseDate)}.
+            </div>
+          )}
 
         <div style={{ fontSize: 16, fontWeight: 500, color: 'var(--alpha-text-dark)' }}>
           Store Tracking

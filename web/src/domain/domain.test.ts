@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import * as XLSX from 'xlsx';
-import { calculateTillBalances } from './tillBalance';
+import {
+  calculateTillBalances,
+  findMissingTillCauseDate,
+  findPreviousDuplicateEftpos,
+  summarizeDayTillContext,
+} from './tillBalance';
 import {
   buildXeroAccountPaymentsCsv,
   buildXeroEodCsv,
@@ -60,6 +65,83 @@ describe('TillBalanceCalculator parity', () => {
     expect(out[2].tillBalance).toBe(-10);
     expect(out[2].tillTakingsAvailable).toBe(true);
     expect(out[2].runningTillBalanceAvailable).toBe(false);
+
+    expect(findMissingTillCauseDate(out, '2026-12-01')).toBeNull();
+    expect(findMissingTillCauseDate(out, '2026-12-02')).toBe('2026-12-02');
+    expect(findMissingTillCauseDate(out, '2026-12-03')).toBe('2026-12-02');
+  });
+
+  it('flags exact-cent duplicate EFTPOS from prior trading day across closed days and zeros', () => {
+    const base = {
+      storeID: 1,
+      cashAmount: 200,
+      amexAmount: 0,
+      googleSquareAmount: 0,
+      chequeAmount: 0,
+      medschecks: 0,
+      stockOnHandAmount: 0,
+      scriptsOnFile: 0,
+      smsPatients: 0,
+      tillBalance: 0,
+      runningTillBalance: 0,
+      notes: '',
+    };
+    const rows: EODDataPoint[] = [
+      { ...base, existsInDB: true, date: '2026-12-18', eftposAmount: 3280.94 },
+      { ...base, existsInDB: true, date: '2026-12-19', eftposAmount: 3178.4 },
+      { ...base, existsInDB: false, date: '2026-12-20', eftposAmount: 0 }, // Closed Sunday
+      { ...base, existsInDB: true, date: '2026-12-21', eftposAmount: 0 }, // Unsettled Monday
+      { ...base, existsInDB: false, date: '2026-12-22', eftposAmount: 0 },
+    ];
+
+    // Monday entering Saturday's EFTPOS across closed Sunday triggers match
+    expect(findPreviousDuplicateEftpos(rows, '2026-12-21', 3178.4)?.date).toBe('2026-12-19');
+    // Entering $0.00 on an unsettled day never triggers
+    expect(findPreviousDuplicateEftpos(rows, '2026-12-21', 0)).toBeNull();
+    // 1-cent difference does not match
+    expect(findPreviousDuplicateEftpos(rows, '2026-12-21', 3178.41)).toBeNull();
+    // Tuesday skipping $0 Monday still catches accidental copy of Saturday
+    expect(findPreviousDuplicateEftpos(rows, '2026-12-22', 3178.4)?.date).toBe('2026-12-19');
+    // Older day (Friday) is not flagged when Saturday had a different non-zero amount
+    expect(findPreviousDuplicateEftpos(rows, '2026-12-21', 3280.94)).toBeNull();
+  });
+
+  it('summarizes delayed-close and normal Z till-period context', () => {
+    const till: TillReportDataPoint[] = [
+      {
+        storeID: 1,
+        assignedDate: '2026-12-18',
+        periodStartDate: '2026-12-17',
+        periodEndDate: '2026-12-18',
+        key: 'Total Takings',
+        quantity: 0,
+        amount: 3605.74,
+      },
+      {
+        storeID: 1,
+        assignedDate: '2026-12-19',
+        periodStartDate: '2026-12-18',
+        periodEndDate: '2026-12-21',
+        key: 'Total Takings',
+        quantity: 0,
+        amount: 3448.4,
+      },
+    ];
+
+    const normal = summarizeDayTillContext('2026-12-18', till);
+    expect(normal.available).toBe(true);
+    expect(normal.totalTakings).toBe(3605.74);
+    expect(normal.closedAfterTradingDay).toBe(false);
+
+    const delayed = summarizeDayTillContext('2026-12-19', till);
+    expect(delayed.available).toBe(true);
+    expect(delayed.totalTakings).toBe(3448.4);
+    expect(delayed.periodEndDate).toBe('2026-12-21');
+    expect(delayed.closedAfterTradingDay).toBe(true);
+
+    const missing = summarizeDayTillContext('2026-12-20', till);
+    expect(missing.available).toBe(false);
+    expect(missing.closedAfterTradingDay).toBe(false);
   });
 });
 
