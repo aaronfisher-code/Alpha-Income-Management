@@ -12,6 +12,28 @@ export function addDaysIso(iso: string, days: number): string {
   return d.toISOString().slice(0, 10);
 }
 
+export function getLocalTodayIso(now = new Date()): string {
+  const y = now.getFullYear();
+  const m = String(now.getMonth() + 1).padStart(2, '0');
+  const d = String(now.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+}
+
+/**
+ * Past months whose end date is more than 2 days ago are finalized in MySQL cache
+ * and do not need an automatic live Z WebSocket round-trip on every navigation
+ * (unless the cache is empty). The current month and the 2-day grace window after
+ * month-end still auto-refresh from Z in the background to capture delayed closes.
+ */
+export function shouldAutoSyncRangeFromZ(
+  endIso: string,
+  hasCachedRows: boolean,
+  todayIso = getLocalTodayIso()
+): boolean {
+  if (!hasCachedRows) return true;
+  return daysBetweenIso(endIso, todayIso) <= 2;
+}
+
 export function parseTimeToSeconds(timeStr: string): number {
   const parts = timeStr.split(':').map(Number);
   return (parts[0] || 0) * 3600 + (parts[1] || 0) * 60 + (parts[2] || 0);

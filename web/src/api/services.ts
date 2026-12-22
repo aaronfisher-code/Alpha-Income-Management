@@ -6,6 +6,7 @@ import {
   encodePathSegment,
   setAlphaSession,
 } from './client';
+import { shouldAutoSyncRangeFromZ } from '../domain/rosterUtils';
 import type {
   AccountPayment,
   AccountPaymentContact,
@@ -208,10 +209,38 @@ export const eodApi = {
   },
 };
 
+const Z_STATUS_TTL_MS = 30_000;
+const zStatusCache = new Map<number, { value: ZConnectionStatus; expiresAt: number }>();
+const zStatusInFlight = new Map<number, Promise<ZConnectionStatus>>();
+
+export function resetZStatusCache() {
+  zStatusCache.clear();
+  zStatusInFlight.clear();
+}
+
 export const zDataApi = {
-  async getStatus(storeId: number): Promise<ZConnectionStatus> {
-    const { data } = await apiRequest<ZConnectionStatus>(`/z-data/status?storeId=${storeId}`);
-    return data;
+  async getStatus(storeId: number, forceRefresh = false): Promise<ZConnectionStatus> {
+    const now = Date.now();
+    if (!forceRefresh) {
+      const cached = zStatusCache.get(storeId);
+      if (cached && cached.expiresAt > now) {
+        return cached.value;
+      }
+      const pending = zStatusInFlight.get(storeId);
+      if (pending) {
+        return pending;
+      }
+    }
+    const req = apiRequest<ZConnectionStatus>(`/z-data/status?storeId=${storeId}`)
+      .then(({ data }) => {
+        zStatusCache.set(storeId, { value: data, expiresAt: Date.now() + Z_STATUS_TTL_MS });
+        return data;
+      })
+      .finally(() => {
+        zStatusInFlight.delete(storeId);
+      });
+    zStatusInFlight.set(storeId, req);
+    return req;
   },
   async testConnection(storeId: number): Promise<ZConnectionTest> {
     const { data } = await apiRequest<ZConnectionTest>(`/z-data/test?storeId=${storeId}`);
@@ -278,11 +307,29 @@ export const tillReportApi = {
     endDate: string,
     liveZEnabled: boolean
   ): Promise<TillReportDataPoint[]> {
-    const cached = await this.getCached(storeId, startDate, endDate);
-    if (!liveZEnabled) return cached;
-    const fresh = await this.refreshScriptTotals(storeId, startDate, endDate);
+    if (!liveZEnabled) {
+      return this.getCached(storeId, startDate, endDate);
+    }
+    if (!shouldAutoSyncRangeFromZ(endDate, true)) {
+      const cached = await this.getCached(storeId, startDate, endDate);
+      if (cached.some((p) => LIVE_SCRIPT_KEYS.has(p.key))) {
+        return cached;
+      }
+      try {
+        const fresh = await this.refreshScriptTotals(storeId, startDate, endDate);
+        const filtered = cached.filter((p) => !LIVE_SCRIPT_KEYS.has(p.key));
+        return [...filtered, ...fresh];
+      } catch {
+        return cached;
+      }
+    }
+    const [cached, freshResult] = await Promise.all([
+      this.getCached(storeId, startDate, endDate),
+      this.refreshScriptTotals(storeId, startDate, endDate).catch(() => null),
+    ]);
+    if (!freshResult) return cached;
     const filtered = cached.filter((p) => !LIVE_SCRIPT_KEYS.has(p.key));
-    return [...filtered, ...fresh];
+    return [...filtered, ...freshResult];
   },
   async getForExport(
     storeId: number,

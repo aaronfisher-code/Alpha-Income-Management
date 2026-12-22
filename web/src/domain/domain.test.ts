@@ -19,7 +19,13 @@ import {
   scoreSupplierMatch,
   validateScanInterval,
 } from './reconciler';
-import { computeRosterSummary, expandShiftsForDay, parseDateAU } from './rosterUtils';
+import {
+  computeRosterSummary,
+  expandShiftsForDay,
+  getLocalTodayIso,
+  parseDateAU,
+  shouldAutoSyncRangeFromZ,
+} from './rosterUtils';
 import { buildRosterExcelTsv } from './rosterExporter';
 import { processWorkbookBuffer } from './excelImporter';
 import { buildSmoothAreaPaths } from './bezierSpline';
@@ -370,6 +376,25 @@ describe('RosterUtils leave clamping & shift expansion', () => {
     expect(summary.openDays).toBe(1);
     expect(summary.dayDurations.get('2026-12-14')).toBe(1);
     expect(parseDateAU('9/12', 2026)).toBe('2026-12-09');
+  });
+
+  it('decides Z auto-sync eligibility for finalized vs active/recent months', () => {
+    expect(getLocalTodayIso(new Date(2026, 11, 23, 10, 15, 0))).toBe('2026-12-23');
+
+    // Empty cache always auto-syncs regardless of how old the month is
+    expect(shouldAutoSyncRangeFromZ('2026-01-31', false, '2026-12-23')).toBe(true);
+
+    // Current month and future end dates auto-sync
+    expect(shouldAutoSyncRangeFromZ('2026-12-31', true, '2026-12-23')).toBe(true);
+    expect(shouldAutoSyncRangeFromZ('2026-12-23', true, '2026-12-23')).toBe(true);
+
+    // 2-day grace window after month-end still auto-syncs to capture delayed closes
+    expect(shouldAutoSyncRangeFromZ('2026-11-30', true, '2026-12-01')).toBe(true);
+    expect(shouldAutoSyncRangeFromZ('2026-11-30', true, '2026-12-02')).toBe(true);
+
+    // Beyond 2 days past month-end with cached rows skips automatic live Z sync
+    expect(shouldAutoSyncRangeFromZ('2026-11-30', true, '2026-12-03')).toBe(false);
+    expect(shouldAutoSyncRangeFromZ('2026-11-30', true, '2026-12-23')).toBe(false);
   });
 });
 

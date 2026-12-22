@@ -1,8 +1,13 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useAuth } from '../shell/AuthContext';
 import { eodApi, leaveApi, rosterApi, tillReportApi, zDataApi } from '../api/services';
 import { PERMISSIONS, hasPermission } from '../domain/permissions';
-import { computeRosterSummary, formatDateAU, getMonthDates } from '../domain/rosterUtils';
+import {
+  computeRosterSummary,
+  formatDateAU,
+  getMonthDates,
+  shouldAutoSyncRangeFromZ,
+} from '../domain/rosterUtils';
 import {
   calculateTillBalances,
   findMissingTillCauseDate,
@@ -14,6 +19,7 @@ import { buildXeroEodCsv, triggerBrowserDownload } from '../domain/xeroExporter'
 import { MonthYearSelector } from '../components/fx/MonthYearSelector';
 import { SlideOverDrawer } from '../components/fx/SlideOverDrawer';
 import { useDialogPane } from '../components/fx/CloseableDialogPane';
+import { FxIcon } from '../components/fx/Icons';
 import { useViewportTier } from '../components/fx/useViewport';
 import type { EODDataPoint, TillReportDataPoint } from '../types/domain';
 
@@ -37,10 +43,12 @@ export function EodDataEntryPage() {
   const canExport = hasPermission(user, PERMISSIONS.EOD_EXPORT);
 
   const [loading, setLoading] = useState(false);
+  const [syncingZ, setSyncingZ] = useState(false);
   const [saving, setSaving] = useState(false);
   const [eodRows, setEodRows] = useState<EODDataPoint[]>([]);
   const [tillPoints, setTillPoints] = useState<TillReportDataPoint[]>([]);
   const [dayDurations, setDayDurations] = useState<Map<string, number>>(new Map());
+  const loadSeqRef = useRef(0);
 
   const rows = useMemo(
     () =>
@@ -69,96 +77,105 @@ export function EodDataEntryPage() {
     notes: '',
   });
 
-  const loadMonth = useCallback(async () => {
-    if (!currentStore) return;
-    setLoading(true);
-    const dates = getMonthDates(yearMonth);
-    const start = dates[0];
-    const end = dates[dates.length - 1];
+  const loadMonth = useCallback(
+    async (options?: { forceZRefresh?: boolean; skipAutoZSync?: boolean }) => {
+      if (!currentStore) return;
+      const forceZRefresh = options?.forceZRefresh ?? false;
+      const skipAutoZSync = options?.skipAutoZSync ?? false;
+      const seq = ++loadSeqRef.current;
+      const storeId = currentStore.storeID;
+      setLoading(true);
+      setSyncingZ(false);
+      const dates = getMonthDates(yearMonth);
+      const start = dates[0];
+      const end = dates[dates.length - 1];
 
-    try {
-      const [eods, shifts, mods, leaves] = await Promise.all([
-        eodApi.getRange(currentStore.storeID, start, end),
-        rosterApi.getShifts(currentStore.storeID, start, end),
-        rosterApi.getModifications(currentStore.storeID, start, end),
-        leaveApi.getRange(currentStore.storeID, start, end),
-      ]);
+      try {
+        const [eods, shifts, mods, leaves, cachedTills] = await Promise.all([
+          eodApi.getRange(storeId, start, end),
+          rosterApi.getShifts(storeId, start, end),
+          rosterApi.getModifications(storeId, start, end),
+          leaveApi.getRange(storeId, start, end),
+          tillReportApi.getByKey(storeId, start, end, 'Total Takings', false),
+        ]);
+        if (loadSeqRef.current !== seq) return;
 
-      let tills: TillReportDataPoint[] = [];
-      if (config.zLiveEnabled) {
-        try {
-          const st = await zDataApi.getStatus(currentStore.storeID);
-          if (st.connected) {
-            tills = await tillReportApi.getByKey(
-              currentStore.storeID,
-              start,
-              end,
-              'Total Takings',
-              true,
-              true
-            );
-          } else {
-            tills = await tillReportApi.getByKey(
-              currentStore.storeID,
-              start,
-              end,
-              'Total Takings',
-              false
-            );
+        const rosterSummary = computeRosterSummary(currentStore, dates, shifts, mods, leaves);
+        setDayDurations(rosterSummary.dayDurations);
+        setTillPoints(cachedTills);
+
+        const byDate = new Map(eods.map((e) => [e.date, e]));
+        const fullMonth: EODDataPoint[] = dates.map((d) => {
+          const hit = byDate.get(d);
+          if (hit) return { ...hit, existsInDB: true };
+          return {
+            existsInDB: false,
+            date: d,
+            storeID: storeId,
+            cashAmount: 0,
+            eftposAmount: 0,
+            amexAmount: 0,
+            googleSquareAmount: 0,
+            chequeAmount: 0,
+            medschecks: 0,
+            stockOnHandAmount: 0,
+            scriptsOnFile: 0,
+            smsPatients: 0,
+            tillBalance: 0,
+            runningTillBalance: 0,
+            notes: '',
+          };
+        });
+
+        setEodRows(fullMonth);
+        setLoading(false);
+
+        const needsZSync =
+          config.zLiveEnabled &&
+          !skipAutoZSync &&
+          (forceZRefresh || shouldAutoSyncRangeFromZ(end, cachedTills.length > 0));
+
+        if (needsZSync) {
+          setSyncingZ(true);
+          try {
+            const st = await zDataApi.getStatus(storeId, forceZRefresh);
+            if (loadSeqRef.current !== seq) return;
+            if (st.connected) {
+              const freshTills = await tillReportApi.getByKey(
+                storeId,
+                start,
+                end,
+                'Total Takings',
+                true,
+                true
+              );
+              if (loadSeqRef.current !== seq) return;
+              setTillPoints(freshTills);
+            } else if (forceZRefresh) {
+              await dialogPane.showWarning(
+                'Live Z Offline',
+                'The store Z forwarder is currently offline. Showing cached till data.'
+              );
+            }
+          } catch (err) {
+            if (forceZRefresh && loadSeqRef.current === seq) {
+              await dialogPane.showError('Failed to refresh Z till data', err);
+            }
+          } finally {
+            if (loadSeqRef.current === seq) {
+              setSyncingZ(false);
+            }
           }
-        } catch {
-          tills = await tillReportApi.getByKey(
-            currentStore.storeID,
-            start,
-            end,
-            'Total Takings',
-            false
-          );
         }
-      } else {
-        tills = await tillReportApi.getByKey(
-          currentStore.storeID,
-          start,
-          end,
-          'Total Takings',
-          false
-        );
+      } catch (err) {
+        if (loadSeqRef.current === seq) {
+          setLoading(false);
+          await dialogPane.showError('Failed to load EOD data', err);
+        }
       }
-
-      const rosterSummary = computeRosterSummary(currentStore, dates, shifts, mods, leaves);
-      setDayDurations(rosterSummary.dayDurations);
-      setTillPoints(tills);
-
-      const byDate = new Map(eods.map((e) => [e.date, e]));
-      const fullMonth: EODDataPoint[] = dates.map((d) => {
-        const hit = byDate.get(d);
-        if (hit) return { ...hit, existsInDB: true };
-        return {
-          existsInDB: false,
-          date: d,
-          storeID: currentStore.storeID,
-          cashAmount: 0,
-          eftposAmount: 0,
-          amexAmount: 0,
-          googleSquareAmount: 0,
-          chequeAmount: 0,
-          medschecks: 0,
-          stockOnHandAmount: 0,
-          scriptsOnFile: 0,
-          smsPatients: 0,
-          tillBalance: 0,
-          runningTillBalance: 0,
-          notes: '',
-        };
-      });
-
-      setEodRows(fullMonth);
-    } catch (err) {
-      await dialogPane.showError('Failed to load EOD data', err);
-    } finally {
-      setLoading(false);
-    }
-  }, [currentStore, yearMonth, config.zLiveEnabled, dialogPane]);
+    },
+    [currentStore, yearMonth, config.zLiveEnabled, dialogPane]
+  );
 
   useEffect(() => {
     loadMonth();
@@ -317,7 +334,7 @@ export function EodDataEntryPage() {
         await eodApi.create(payload);
       }
       setEditingRow(null);
-      await loadMonth();
+      await loadMonth({ skipAutoZSync: true });
     } catch (err) {
       await dialogPane.showError('Failed to save EOD record', err);
     } finally {
@@ -356,33 +373,63 @@ export function EodDataEntryPage() {
     }
   };
 
+  const mobileActions = [
+    ...(config.zLiveEnabled
+      ? [
+          {
+            key: 'refresh-z',
+            label: syncingZ ? 'Syncing Z...' : 'Refresh from Z',
+            icon: <FxIcon.Refresh size={15} />,
+            disabled: loading || syncingZ,
+            onClick: () => void loadMonth({ forceZRefresh: true }),
+          },
+        ]
+      : []),
+    ...(canExport
+      ? [
+          {
+            key: 'export-xero',
+            label: 'Export in Xero Format',
+            icon: <img src="/images/1200px-Xero_software_logo.svg.png" alt="" />,
+            disabled: loading,
+            onClick: handleExportXero,
+          },
+        ]
+      : []),
+  ];
+
   return (
     <div className="fx-page fx-page-compact">
       <MonthYearSelector
         yearMonth={yearMonth}
         onChange={(ym) => setCurrentDate(`${ym}-01`)}
-        loading={loading}
+        loading={loading || syncingZ}
         rightSlot={
-          canExport && (
-            <button type="button" className="fx-xero-btn" disabled={loading} onClick={handleExportXero}>
-              <img src="/images/1200px-Xero_software_logo.svg.png" alt="Xero" />
-              <span>Export in Xero Format</span>
-            </button>
+          (config.zLiveEnabled || canExport) && (
+            <>
+              {config.zLiveEnabled && (
+                <button
+                  type="button"
+                  className="mfx-btn mfx-btn-outline"
+                  style={{ width: 132 }}
+                  disabled={loading || syncingZ}
+                  onClick={() => void loadMonth({ forceZRefresh: true })}
+                  title="Pull latest Z Total Takings directly from Z"
+                >
+                  <FxIcon.Refresh size={14} />
+                  <span>{syncingZ ? 'Syncing Z...' : 'Refresh Z'}</span>
+                </button>
+              )}
+              {canExport && (
+                <button type="button" className="fx-xero-btn" disabled={loading} onClick={handleExportXero}>
+                  <img src="/images/1200px-Xero_software_logo.svg.png" alt="Xero" />
+                  <span>Export in Xero Format</span>
+                </button>
+              )}
+            </>
           )
         }
-        mobileActions={
-          canExport
-            ? [
-                {
-                  key: 'export-xero',
-                  label: 'Export in Xero Format',
-                  icon: <img src="/images/1200px-Xero_software_logo.svg.png" alt="" />,
-                  disabled: loading,
-                  onClick: handleExportXero,
-                },
-              ]
-            : undefined
-        }
+        mobileActions={mobileActions.length > 0 ? mobileActions : undefined}
       />
 
       <div className="fx-card" style={{ flex: 1, overflow: 'hidden' }}>
